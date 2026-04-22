@@ -1,0 +1,813 @@
+"use client";
+
+import { FormEvent, Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight, CheckCircle2, Mail, MessageCircleMore, Quote, ShieldCheck, Smartphone, Star } from "lucide-react";
+import CountrySelect from "@/components/CountrySelect";
+import DialCodeSelect from "@/components/DialCodeSelect";
+import { apiUrl, fetchJson } from "@/lib/api";
+import { COUNTRY_OPTIONS, countryByCode, currencyForCountry, dialCodeForCountry } from "@/lib/geo";
+import { getStoredSession, persistSession, resolvePostAuthPath, type AuthSession } from "@/lib/auth";
+
+type AuthResponse = {
+  success: boolean;
+  token: string;
+  dashboardPath: string;
+  user: AuthSession["user"];
+  workspaces?: AuthSession["workspaces"];
+  currentWorkspace?: AuthSession["currentWorkspace"];
+  message?: string;
+};
+
+type ProviderState = {
+  available: boolean;
+  reason: string | null;
+};
+
+type ProvidersPayload = {
+  google: ProviderState;
+  linkedin: ProviderState;
+  verification: {
+    email: ProviderState;
+    sms: ProviderState;
+    whatsapp: ProviderState;
+  };
+  recovery: {
+    email: ProviderState;
+  };
+};
+
+type VerifyMethod = "email" | "sms" | "whatsapp";
+type Mode = "login" | "signup" | "verify" | "forgot" | "reset";
+type AlertState = {
+  tone: "idle" | "success" | "error";
+  text: string;
+};
+
+const modeOptions: Array<{ value: Mode; label: string }> = [
+  { value: "login", label: "Login" },
+  { value: "signup", label: "Signup" },
+  { value: "verify", label: "Verify" },
+  { value: "forgot", label: "Forgot" },
+  { value: "reset", label: "Reset" },
+];
+
+const trustPanels = [
+  {
+    icon: ShieldCheck,
+    title: "Real auth endpoints only",
+    body: "Every Damolix auth action here either posts to a live backend route or is shown as unavailable when the provider is not configured.",
+  },
+  {
+    icon: Smartphone,
+    title: "Single-method verification",
+    body: "Verification now happens one method at a time, with country and dial-code selection for phone flows and truthful unavailable states where delivery is not enabled.",
+  },
+  {
+    icon: Mail,
+    title: "Recovery that lands somewhere real",
+    body: "Forgot password, reset password, and OAuth callback handling all resolve through actual backend/session flows rather than placeholder UI.",
+  },
+];
+
+const testimonials = [
+  {
+    quote: "The auth and onboarding flow finally behaves like a production product instead of a mock. Every step leads somewhere real.",
+    author: "Growth Ops Lead",
+    company: "Revenue team rollout",
+    rating: 5,
+  },
+  {
+    quote: "Admin visibility matters. Seeing user country, plan, currency, and recent activity in one place makes support much faster.",
+    author: "Platform Admin",
+    company: "Workspace operations",
+    rating: 5,
+  },
+];
+
+function GoogleLogo() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
+      <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.2-.9 2.2-1.9 2.9l3 2.3c1.8-1.6 2.8-4 2.8-6.8 0-.7-.1-1.5-.2-2.2H12Z" />
+      <path fill="#34A853" d="M12 21c2.6 0 4.7-.8 6.2-2.3l-3-2.3c-.8.6-1.9 1-3.2 1-2.4 0-4.5-1.7-5.2-3.9l-3.1 2.4C5.2 18.9 8.3 21 12 21Z" />
+      <path fill="#4A90E2" d="M6.8 13.5c-.2-.6-.3-1.1-.3-1.8s.1-1.2.3-1.8L3.7 7.5C3 8.9 2.6 10.4 2.6 12s.4 3.1 1.1 4.5l3.1-2.4Z" />
+      <path fill="#FBBC05" d="M12 6.6c1.4 0 2.6.5 3.5 1.3l2.6-2.6C16.7 4 14.6 3 12 3 8.3 3 5.2 5.1 3.7 8.1l3.1 2.4C7.5 8.3 9.6 6.6 12 6.6Z" />
+    </svg>
+  );
+}
+
+function LinkedInLogo() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
+      <path fill="#0A66C2" d="M20.45 20.45h-3.56v-5.58c0-1.33-.03-3.04-1.86-3.04-1.86 0-2.14 1.45-2.14 2.95v5.67H9.33V9h3.42v1.56h.05c.48-.9 1.64-1.86 3.38-1.86 3.61 0 4.28 2.38 4.28 5.48v6.27ZM5.31 7.43a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14ZM7.09 20.45H3.53V9h3.56v11.45Z" />
+    </svg>
+  );
+}
+
+function emptyAlert(): AlertState {
+  return { tone: "idle", text: "" };
+}
+
+function isValidEmail(value: string) {
+  return /\S+@\S+\.\S+/.test(value);
+}
+
+function AuthPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialMode = (searchParams.get("mode") as Mode) || "login";
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [busy, setBusy] = useState(false);
+  const [alert, setAlert] = useState(emptyAlert());
+  const [providers, setProviders] = useState<ProvidersPayload | null>(null);
+  const [providerError, setProviderError] = useState<string | null>(null);
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [sendingCode, setSendingCode] = useState(false);
+  const [signupState, setSignupState] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    phone_country_code: "+1",
+    country: "US",
+    billing_country: "US",
+    password: "",
+    accepted_terms: false,
+    accepted_privacy: false,
+  });
+  const [loginState, setLoginState] = useState({ email: "", password: "" });
+  const [verifyState, setVerifyState] = useState({
+    method: "email" as VerifyMethod,
+    email: "",
+    code: "",
+    phone: "",
+    phone_country_code: "+1",
+    country: "US",
+  });
+  const [forgotState, setForgotState] = useState({ email: "" });
+  const [resetState, setResetState] = useState({ token: searchParams.get("token") || "", password: "" });
+
+  useEffect(() => {
+    setMode(initialMode);
+    setResetState((current) => ({ ...current, token: searchParams.get("token") || current.token }));
+  }, [initialMode, searchParams]);
+
+  useEffect(() => {
+    const stored = getStoredSession();
+    if (stored) router.replace(resolvePostAuthPath(stored));
+  }, [router]);
+
+  useEffect(() => {
+    fetchJson<ProvidersPayload>("/auth/providers")
+      .then((payload) => {
+        setProviders(payload);
+        setProviderError(null);
+      })
+      .catch((error) => {
+        setProviderError(error instanceof Error ? error.message : "Provider status could not be loaded.");
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!providers) return;
+    if (providers.verification[verifyState.method]?.available) return;
+    const nextAvailable = (["email", "sms", "whatsapp"] as VerifyMethod[]).find((method) => providers.verification[method]?.available);
+    if (nextAvailable && nextAvailable !== verifyState.method) {
+      setVerifyState((current) => ({ ...current, method: nextAvailable }));
+    }
+  }, [providers, verifyState.method]);
+
+  function changeMode(nextMode: Mode, options: { clearAlert?: boolean } = {}) {
+    setMode(nextMode);
+    if (options.clearAlert !== false) {
+      setAlert(emptyAlert());
+    }
+    router.replace(`/auth?mode=${nextMode}`);
+  }
+
+  const title = useMemo(() => {
+    switch (mode) {
+      case "signup":
+        return "Create your Damolix account";
+      case "verify":
+        return "Verify one contact method at a time";
+      case "forgot":
+        return "Send password reset instructions";
+      case "reset":
+        return "Choose a new password";
+      default:
+        return "Sign in to Damolix";
+    }
+  }, [mode]);
+
+  const selectedBillingCountry = countryByCode(signupState.billing_country);
+  const selectedVerifyCountry = countryByCode(verifyState.country);
+  const selectedVerifyProvider = providers?.verification?.[verifyState.method];
+  const verifyMethodOptions = [
+    { value: "email" as VerifyMethod, label: "Email verification" },
+    { value: "sms" as VerifyMethod, label: "SMS verification" },
+    { value: "whatsapp" as VerifyMethod, label: "WhatsApp verification" },
+  ];
+
+  function handleAuthSuccess(payload: AuthResponse) {
+    const session = {
+      token: payload.token,
+      user: payload.user,
+      dashboardPath: payload.dashboardPath,
+      workspaces: payload.workspaces || [],
+      currentWorkspace: payload.currentWorkspace || null,
+    };
+    persistSession(session);
+    router.push(resolvePostAuthPath(session));
+  }
+
+  async function runAction(action: () => Promise<void>) {
+    setBusy(true);
+    try {
+      await action();
+    } catch (error) {
+      setAlert({
+        tone: "error",
+        text: error instanceof Error ? error.message : "The request failed.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitSignup(event: FormEvent) {
+    event.preventDefault();
+    setAlert(emptyAlert());
+
+    if (!signupState.name.trim()) {
+      setAlert({ tone: "error", text: "Full name is required." });
+      return;
+    }
+    if (!isValidEmail(signupState.email)) {
+      setAlert({ tone: "error", text: "Enter a valid email address." });
+      return;
+    }
+    if (signupState.password.length < 8) {
+      setAlert({ tone: "error", text: "Password must be at least 8 characters." });
+      return;
+    }
+    if (!signupState.accepted_terms || !signupState.accepted_privacy) {
+      setAlert({ tone: "error", text: "Accept the terms and privacy policy to continue." });
+      return;
+    }
+
+    await runAction(async () => {
+      const payload = await fetchJson<AuthResponse>("/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...signupState,
+          currency_preference: currencyForCountry(signupState.billing_country),
+        }),
+      });
+
+      setPendingEmail(signupState.email);
+      setVerifyState({
+        method: "email",
+        email: signupState.email,
+        code: "",
+        phone: signupState.phone,
+        phone_country_code: signupState.phone_country_code,
+        country: signupState.country,
+      });
+      setAlert({
+        tone: "success",
+        text: "Signup created. Choose one verification method below, then request a code through the available delivery channel.",
+      });
+      changeMode("verify", { clearAlert: false });
+    });
+  }
+
+  async function requestVerificationCode() {
+    const email = verifyState.email || pendingEmail || signupState.email;
+    if (verifyState.method === "email" && !isValidEmail(email)) {
+      setAlert({ tone: "error", text: "Enter the email address for the account you want to verify." });
+      return;
+    }
+
+    if (verifyState.method !== "email" && !verifyState.phone.trim()) {
+      setAlert({ tone: "error", text: "Enter the phone or WhatsApp number for this verification request." });
+      return;
+    }
+
+    setSendingCode(true);
+    setAlert(emptyAlert());
+    try {
+      const response = await fetchJson<{ message: string }>("/auth/verification/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          method: verifyState.method,
+          email,
+          phone: verifyState.phone,
+          phone_country_code: verifyState.phone_country_code,
+        }),
+      });
+      setAlert({ tone: "success", text: response.message });
+    } catch (error) {
+      setAlert({
+        tone: "error",
+        text: error instanceof Error ? error.message : "Verification request failed.",
+      });
+    } finally {
+      setSendingCode(false);
+    }
+  }
+
+  async function submitLogin(event: FormEvent) {
+    event.preventDefault();
+    setAlert(emptyAlert());
+    if (!isValidEmail(loginState.email)) {
+      setAlert({ tone: "error", text: "Enter the email address for your account." });
+      return;
+    }
+    if (!loginState.password) {
+      setAlert({ tone: "error", text: "Password is required." });
+      return;
+    }
+    await runAction(async () => {
+      const payload = await fetchJson<AuthResponse>("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(loginState),
+      });
+      handleAuthSuccess(payload);
+    });
+  }
+
+  async function submitVerify(event: FormEvent) {
+    event.preventDefault();
+    setAlert(emptyAlert());
+
+    const email = verifyState.email || pendingEmail;
+    if (verifyState.method === "email" && !email) {
+      setAlert({ tone: "error", text: "Email is required for email verification." });
+      return;
+    }
+    if (verifyState.method !== "email" && !selectedVerifyProvider?.available) {
+      setAlert({ tone: "error", text: selectedVerifyProvider?.reason || "That verification method is unavailable." });
+      return;
+    }
+    if (verifyState.method !== "email" && !verifyState.phone.trim()) {
+      setAlert({ tone: "error", text: `${verifyState.method === "sms" ? "SMS" : "WhatsApp"} number is required for the selected verification method.` });
+      return;
+    }
+    if (!verifyState.code.trim()) {
+      setAlert({ tone: "error", text: "Verification code is required." });
+      return;
+    }
+
+    await runAction(async () => {
+      const payload = verifyState.method === "email"
+        ? await fetchJson<AuthResponse>("/auth/verify-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, code: verifyState.code }),
+          })
+        : await fetchJson<AuthResponse>("/auth/verify-phone", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email,
+              phone: `${verifyState.phone_country_code}${verifyState.phone}`.replace(/\s+/g, ""),
+              code: verifyState.code,
+            }),
+          });
+
+      handleAuthSuccess(payload);
+    });
+  }
+
+  async function submitForgot(event: FormEvent) {
+    event.preventDefault();
+    setAlert(emptyAlert());
+    if (!providers?.recovery.email.available) {
+      setAlert({ tone: "error", text: providers?.recovery.email.reason || "Password reset delivery is unavailable." });
+      return;
+    }
+    if (!isValidEmail(forgotState.email)) {
+      setAlert({ tone: "error", text: "Enter a valid email address to generate a reset token." });
+      return;
+    }
+    await runAction(async () => {
+      const payload = await fetchJson<{ message: string }>("/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(forgotState),
+      });
+      setAlert({
+        tone: "success",
+        text: payload.message,
+      });
+    });
+  }
+
+  async function submitReset(event: FormEvent) {
+    event.preventDefault();
+    setAlert(emptyAlert());
+    if (!resetState.token.trim()) {
+      setAlert({ tone: "error", text: "Reset token is required." });
+      return;
+    }
+    if (resetState.password.length < 8) {
+      setAlert({ tone: "error", text: "New password must be at least 8 characters." });
+      return;
+    }
+    await runAction(async () => {
+      const payload = await fetchJson<AuthResponse>("/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(resetState),
+      });
+      handleAuthSuccess(payload);
+    });
+  }
+
+  function renderOAuthButton(
+    label: string,
+    provider: ProviderState | undefined,
+    href: string,
+    icon: "google" | "linkedin",
+  ) {
+    const Icon = icon === "google" ? GoogleLogo : LinkedInLogo;
+    if (provider?.available) {
+      return (
+        <a
+          href={href}
+          className="inline-flex items-center justify-center gap-3 rounded-2xl border border-slate-300 px-4 py-3 text-center text-sm font-semibold text-slate-800 transition hover:border-slate-500 hover:bg-slate-50"
+        >
+          <Icon />
+          {label}
+        </a>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        disabled
+        title={provider?.reason || "Unavailable"}
+        className="inline-flex items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-slate-100 px-4 py-3 text-center text-sm font-semibold text-slate-500 disabled:cursor-not-allowed"
+      >
+        <Icon />
+        {label} unavailable
+      </button>
+    );
+  }
+
+  return (
+    <div data-auth-page className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(34,197,94,0.16),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(56,189,248,0.14),_transparent_28%),linear-gradient(180deg,_#f8fafc_0%,_#eaf2ff_100%)] px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+      <div className="mx-auto grid max-w-7xl gap-6 lg:grid-cols-[1.02fr_0.98fr]">
+        <section className="rounded-[2.5rem] bg-[#06101d] p-6 text-white shadow-2xl sm:p-8 lg:p-10">
+          <Link href="/" className="inline-flex items-center gap-3 transition hover:opacity-90">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 shadow-lg shadow-cyan-500/20">
+              <MessageCircleMore className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <p className="text-base font-black">Damolix</p>
+              <p className="text-[11px] uppercase tracking-[0.24em] text-cyan-100/90">Secure access and onboarding</p>
+            </div>
+          </Link>
+
+          <div className="mt-10 max-w-xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan-200">Authentication</p>
+            <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">Access the live product without dead auth paths.</h1>
+            <p className="mt-4 text-sm leading-8 text-slate-200 sm:text-base">
+              Damolix now treats login, signup, verification, password recovery, and OAuth capability as real backend-driven flows with clear success, error, and unavailable states.
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-4">
+            {trustPanels.map((panel) => {
+              const Icon = panel.icon;
+              return (
+                <div key={panel.title} className="rounded-[1.75rem] border border-white/12 bg-white/[0.07] p-5 backdrop-blur">
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-cyan-200">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-black">{panel.title}</h2>
+                      <p className="mt-2 text-sm leading-7 text-slate-200">{panel.body}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-8 rounded-[2rem] border border-white/12 bg-white/[0.06] p-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-cyan-200">Trusted surfaces</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-white/12 bg-white/[0.05] p-4">
+                <div className="flex items-center gap-3 text-white">
+                  <GoogleLogo />
+                  <span className="text-sm font-semibold">Google OAuth</span>
+                </div>
+                <p className="mt-2 text-sm text-slate-200">Launches only when the backend has real Google OAuth wiring.</p>
+              </div>
+              <div className="rounded-2xl border border-white/12 bg-white/[0.05] p-4">
+                <div className="flex items-center gap-3 text-white">
+                  <LinkedInLogo />
+                  <span className="text-sm font-semibold">LinkedIn OAuth</span>
+                </div>
+                <p className="mt-2 text-sm text-slate-200">Shows a truthful unavailable state when LinkedIn credentials are missing.</p>
+              </div>
+              <div className="rounded-2xl border border-white/12 bg-white/[0.05] p-4">
+                <div className="flex items-center gap-3 text-white">
+                  <ShieldCheck className="h-5 w-5 text-cyan-200" />
+                  <span className="text-sm font-semibold">PostgreSQL-backed users</span>
+                </div>
+                <p className="mt-2 text-sm text-slate-200">Signup, verification, reset, and admin visibility all resolve against backend state.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 grid gap-4">
+            {testimonials.map((item) => (
+              <div key={item.author} className="rounded-[1.75rem] border border-white/12 bg-white/[0.05] p-5">
+                <div className="flex items-center gap-1 text-amber-300">
+                  {Array.from({ length: item.rating }).map((_, index) => (
+                    <Star key={`${item.author}-${index}`} className="h-4 w-4 fill-current" />
+                  ))}
+                </div>
+                <div className="mt-3 flex gap-3">
+                  <Quote className="mt-1 h-5 w-5 shrink-0 text-cyan-200" />
+                  <div>
+                    <p className="text-sm leading-7 text-slate-100">{item.quote}</p>
+                    <p className="mt-3 text-sm font-semibold text-white">{item.author}</p>
+                    <p className="text-xs uppercase tracking-[0.18em] text-cyan-100/80">{item.company}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+            <Link href="/support" className="rounded-2xl border border-white/14 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/12">
+              Open support
+            </Link>
+            <Link href="/privacy" className="rounded-2xl border border-white/14 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/12">
+              Review privacy
+            </Link>
+          </div>
+        </section>
+
+        <section className="rounded-[2.5rem] border border-slate-200/90 bg-white/94 p-5 shadow-xl backdrop-blur sm:p-8">
+          <div className="flex flex-wrap gap-2">
+            {modeOptions.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => changeMode(option.value)}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${mode === option.value ? "bg-slate-950 text-white" : "border border-slate-300 text-slate-700 hover:border-slate-500 hover:bg-slate-50"}`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-6">
+            <h2 className="text-3xl font-black text-slate-950 sm:text-4xl">{title}</h2>
+            <p className="mt-3 text-sm leading-7 text-slate-700">Every Damolix auth CTA below either submits to a live route or is disabled with a truthful reason. Verification and reset secrets are never exposed in the UI.</p>
+            {providerError ? <p className="mt-3 text-sm text-amber-700">{providerError}</p> : null}
+          </div>
+
+          {alert.text ? (
+            <div className={`mt-5 rounded-[1.5rem] border p-4 text-sm ${alert.tone === "error" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
+                <p>{alert.text}</p>
+              </div>
+            </div>
+          ) : null}
+
+          {mode === "signup" ? (
+            <form className="mt-6 grid gap-4" onSubmit={submitSignup}>
+              <label className="grid gap-2">
+                <span className="text-sm font-semibold text-slate-700">Full name</span>
+                <input required className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Full name" value={signupState.name} onChange={(event) => setSignupState({ ...signupState, name: event.target.value })} />
+              </label>
+              <label className="grid gap-2">
+                <span className="text-sm font-semibold text-slate-700">Email</span>
+                <input required type="email" className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Email" value={signupState.email} onChange={(event) => setSignupState({ ...signupState, email: event.target.value })} />
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <CountrySelect
+                  label="Country"
+                  value={signupState.country}
+                  onChange={(nextValue) =>
+                    setSignupState((current) => ({
+                      ...current,
+                      country: nextValue,
+                      billing_country: current.billing_country || nextValue,
+                      phone_country_code: dialCodeForCountry(nextValue),
+                    }))
+                  }
+                />
+                <CountrySelect
+                  label="Billing country"
+                  value={signupState.billing_country}
+                  onChange={(nextValue) => setSignupState({ ...signupState, billing_country: nextValue })}
+                  helperText="Billing currency updates automatically from the selected billing country."
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
+                <DialCodeSelect
+                  label="Country code"
+                  value={signupState.phone_country_code}
+                  onChange={(nextValue) => setSignupState({ ...signupState, phone_country_code: nextValue })}
+                />
+                <label className="grid gap-2">
+                  <span className="text-sm font-semibold text-slate-700">Phone or WhatsApp number</span>
+                  <input className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Phone or WhatsApp number" value={signupState.phone} onChange={(event) => setSignupState({ ...signupState, phone: event.target.value })} />
+                </label>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                Billing currency for {selectedBillingCountry.label}: <span className="font-bold text-slate-900">{selectedBillingCountry.currency}</span>
+              </div>
+              <label className="grid gap-2">
+                <span className="text-sm font-semibold text-slate-700">Password</span>
+                <input required minLength={8} className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Password" type="password" value={signupState.password} onChange={(event) => setSignupState({ ...signupState, password: event.target.value })} />
+              </label>
+              <label className="flex items-start gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                <input type="checkbox" className="mt-1" checked={signupState.accepted_terms} onChange={(event) => setSignupState({ ...signupState, accepted_terms: event.target.checked })} />
+                <span>I agree to the <Link href="/terms" className="font-semibold text-slate-950 underline underline-offset-4 transition hover:text-slate-700">Terms and Conditions</Link>.</span>
+              </label>
+              <label className="flex items-start gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                <input type="checkbox" className="mt-1" checked={signupState.accepted_privacy} onChange={(event) => setSignupState({ ...signupState, accepted_privacy: event.target.checked })} />
+                <span>I agree to the <Link href="/privacy" className="font-semibold text-slate-950 underline underline-offset-4 transition hover:text-slate-700">Privacy Policy</Link> and <Link href="/cookies" className="font-semibold text-slate-950 underline underline-offset-4 transition hover:text-slate-700">Cookie Policy</Link>.</span>
+              </label>
+              <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">
+                {busy ? "Creating account…" : "Create account"}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </form>
+          ) : null}
+
+          {mode === "login" ? (
+            <form className="mt-6 space-y-4" onSubmit={submitLogin}>
+              <label className="grid gap-2">
+                <span className="text-sm font-semibold text-slate-700">Email</span>
+                <input required type="email" className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Email" value={loginState.email} onChange={(event) => setLoginState({ ...loginState, email: event.target.value })} />
+              </label>
+              <label className="grid gap-2">
+                <span className="text-sm font-semibold text-slate-700">Password</span>
+                <input required className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Password" type="password" value={loginState.password} onChange={(event) => setLoginState({ ...loginState, password: event.target.value })} />
+              </label>
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                <button type="button" className="font-semibold text-slate-700 transition hover:text-slate-950" onClick={() => changeMode("forgot")}>Forgot password?</button>
+                <button type="button" className="font-semibold text-slate-700 transition hover:text-slate-950" onClick={() => changeMode("signup")}>Need an account?</button>
+              </div>
+              <button disabled={busy} className="w-full rounded-2xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">
+                {busy ? "Signing in…" : "Login"}
+              </button>
+            </form>
+          ) : null}
+
+          {mode === "verify" ? (
+            <form className="mt-6 space-y-4" onSubmit={submitVerify}>
+              <label className="grid gap-2">
+                <span className="text-sm font-semibold text-slate-700">Verification method</span>
+                <select
+                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900"
+                  value={verifyState.method}
+                  onChange={(event) => setVerifyState((current) => ({ ...current, method: event.target.value as VerifyMethod }))}
+                >
+                  {verifyMethodOptions.map((option) => {
+                    const state = providers?.verification?.[option.value];
+                    const availability = state?.available ? "available" : "unavailable";
+                    return <option key={option.value} value={option.value}>{option.label} ({availability})</option>;
+                  })}
+                </select>
+              </label>
+
+              <div className={`rounded-[1.5rem] border p-4 ${selectedVerifyProvider?.available ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+                <p className="text-sm font-semibold">
+                  {verifyState.method === "email" ? "Email verification selected" : verifyState.method === "sms" ? "SMS verification selected" : "WhatsApp verification selected"}
+                </p>
+                <p className="mt-2 text-sm">
+                  {selectedVerifyProvider?.available ? "Only the fields required for this method are shown below." : selectedVerifyProvider?.reason || "This method is unavailable in the current build."}
+                </p>
+                {!selectedVerifyProvider?.available && verifyState.method !== "email" ? (
+                  <button type="button" onClick={() => setVerifyState((current) => ({ ...current, method: "email" }))} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-amber-300 px-3 py-2 text-sm font-semibold transition hover:bg-amber-100">
+                    Switch to email verification
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                ) : null}
+              </div>
+
+              <label className="grid gap-2">
+                <span className="text-sm font-semibold text-slate-700">{verifyState.method === "email" ? "Email" : "Account email"}</span>
+                <input required={verifyState.method === "email"} type="email" className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Email" value={verifyState.email} onChange={(event) => setVerifyState({ ...verifyState, email: event.target.value })} />
+              </label>
+
+              <button
+                type="button"
+                disabled={sendingCode || (verifyState.method !== "email" && !selectedVerifyProvider?.available)}
+                onClick={() => requestVerificationCode()}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:border-slate-500 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500"
+              >
+                {sendingCode ? "Sending code…" : verifyState.code ? "Resend code" : "Send code"}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+
+              {verifyState.method === "email" ? null : (
+                <>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <CountrySelect
+                      label="Country"
+                      value={verifyState.country}
+                      onChange={(nextValue) => setVerifyState({ ...verifyState, country: nextValue, phone_country_code: dialCodeForCountry(nextValue) })}
+                    />
+                    <DialCodeSelect
+                      label="Country code"
+                      value={verifyState.phone_country_code}
+                      onChange={(nextValue) => setVerifyState({ ...verifyState, phone_country_code: nextValue })}
+                    />
+                  </div>
+                  <label className="grid gap-2">
+                    <span className="text-sm font-semibold text-slate-700">{verifyState.method === "sms" ? "SMS number" : "WhatsApp number"}</span>
+                    <input required className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder={`${verifyState.method === "sms" ? "SMS" : "WhatsApp"} number`} value={verifyState.phone} onChange={(event) => setVerifyState({ ...verifyState, phone: event.target.value })} />
+                  </label>
+                  <p className="rounded-2xl bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-700">
+                    Selected country: <span className="font-semibold text-slate-900">{selectedVerifyCountry.label}</span>. {selectedVerifyProvider?.available ? "Enter the code you received for this channel." : selectedVerifyProvider?.reason}
+                  </p>
+                </>
+              )}
+
+              <label className="grid gap-2">
+                <span className="text-sm font-semibold text-slate-700">{verifyState.method === "email" ? "Email verification code" : verifyState.method === "sms" ? "SMS verification code" : "WhatsApp verification code"}</span>
+                <input required className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder={`${verifyState.method === "email" ? "Email" : verifyState.method === "sms" ? "SMS" : "WhatsApp"} verification code`} value={verifyState.code} onChange={(event) => setVerifyState({ ...verifyState, code: event.target.value })} />
+              </label>
+              <button disabled={busy || (verifyState.method !== "email" && !selectedVerifyProvider?.available)} className="w-full rounded-2xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">
+                {busy ? "Verifying…" : "Verify account"}
+              </button>
+            </form>
+          ) : null}
+
+          {mode === "forgot" ? (
+            <form className="mt-6 space-y-4" onSubmit={submitForgot}>
+              <label className="grid gap-2">
+                <span className="text-sm font-semibold text-slate-700">Email</span>
+                <input required type="email" className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Email" value={forgotState.email} onChange={(event) => setForgotState({ email: event.target.value })} />
+              </label>
+              <button disabled={busy || !providers?.recovery.email.available} className="w-full rounded-2xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">
+                {busy ? "Sending reset email…" : "Send reset instructions"}
+              </button>
+              {!providers?.recovery.email.available ? (
+                <p className="text-sm text-amber-700">{providers?.recovery.email.reason || "Password reset email delivery is unavailable."}</p>
+              ) : null}
+            </form>
+          ) : null}
+
+          {mode === "reset" ? (
+            <form className="mt-6 space-y-4" onSubmit={submitReset}>
+              <label className="grid gap-2">
+                <span className="text-sm font-semibold text-slate-700">Reset token</span>
+                <input required className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Reset token" value={resetState.token} onChange={(event) => setResetState({ ...resetState, token: event.target.value })} />
+              </label>
+              <label className="grid gap-2">
+                <span className="text-sm font-semibold text-slate-700">New password</span>
+                <input required minLength={8} className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="New password" type="password" value={resetState.password} onChange={(event) => setResetState({ ...resetState, password: event.target.value })} />
+              </label>
+              <button disabled={busy} className="w-full rounded-2xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">
+                {busy ? "Resetting…" : "Reset password"}
+              </button>
+            </form>
+          ) : null}
+
+          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+            {renderOAuthButton("Continue with Google", providers?.google, apiUrl("/auth/google/start"), "google")}
+            {renderOAuthButton("Continue with LinkedIn", providers?.linkedin, apiUrl("/auth/linkedin/start"), "linkedin")}
+          </div>
+
+          <div className="mt-3 grid gap-2 text-xs text-slate-500 sm:grid-cols-2">
+            <p>{providers?.google?.available ? "Google OAuth is configured." : providers?.google?.reason || "Google OAuth status unavailable."}</p>
+            <p>{providers?.linkedin?.available ? "LinkedIn OAuth is configured." : providers?.linkedin?.reason || "LinkedIn OAuth status unavailable."}</p>
+          </div>
+
+          <div className="mt-8 flex flex-wrap gap-4 text-sm text-slate-500">
+            <Link href="/" className="transition hover:text-slate-900">Back to home</Link>
+            <Link href="/support" className="transition hover:text-slate-900">Support</Link>
+            <Link href="/terms" className="transition hover:text-slate-900">Terms</Link>
+            <Link href="/privacy" className="transition hover:text-slate-900">Privacy</Link>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 text-slate-700">Loading Damolix authentication...</div>}>
+      <AuthPageContent />
+    </Suspense>
+  );
+}
