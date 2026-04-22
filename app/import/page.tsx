@@ -10,6 +10,12 @@ import { apiUrl, fetchJson } from "@/lib/api";
 type Campaign = { id: number; name: string };
 type HistoryItem = { id: number; filename: string; inserted_rows: number; updated_rows: number; attached_rows: number; created_at: string };
 
+function previewColumns(preview: Record<string, unknown>[]) {
+  const firstRow = preview[0];
+  if (!firstRow) return [];
+  return Object.keys(firstRow).slice(0, 6);
+}
+
 export default function ImportPage() {
   const { showToast } = useToast();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -23,6 +29,7 @@ export default function ImportPage() {
   const [importing, setImporting] = useState(false);
   const [clearingHistory, setClearingHistory] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const columns = previewColumns(preview);
 
   const load = async () => {
     const [campaignPayload, historyPayload] = await Promise.all([
@@ -147,12 +154,43 @@ export default function ImportPage() {
             {previewing || importing ? <InlineLoading label={previewing ? "Preparing preview" : "Importing rows"} /> : null}
           </div>
 
-          <div className="mt-6 space-y-3">
-            {preview.map((row, index) => (
-              <div key={index} className="rounded-2xl bg-slate-50 p-4">
-                <pre className="overflow-auto text-xs text-slate-700">{JSON.stringify(row, null, 2)}</pre>
-              </div>
-            ))}
+          <div className="mt-6 space-y-4">
+            {preview.length ? (
+              <>
+                <div className="rounded-[1.5rem] border border-slate-200 bg-slate-50/80 p-4">
+                  <p className="text-sm font-semibold text-slate-900">Preview summary</p>
+                  <p className="mt-2 text-sm text-slate-600">
+                    Reviewing {preview.length} mapped row{preview.length === 1 ? "" : "s"} before committing to the workspace.
+                  </p>
+                </div>
+                <div className="overflow-hidden rounded-[1.5rem] border border-slate-200">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-slate-200 bg-white">
+                      <thead className="bg-slate-50">
+                        <tr>
+                          {columns.map((column) => (
+                            <th key={column} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                              {column.replace(/_/g, " ")}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {preview.slice(0, 8).map((row, index) => (
+                          <tr key={index}>
+                            {columns.map((column) => (
+                              <td key={column} className="px-4 py-3 text-sm text-slate-700">
+                                {String(row[column] ?? "—")}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            ) : null}
             {!preview.length ? <EmptyState title="No preview yet" description="Upload a CSV and run preview to inspect mapped rows before committing the import." /> : null}
           </div>
         </section>

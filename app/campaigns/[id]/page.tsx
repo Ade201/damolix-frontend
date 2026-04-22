@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Activity, PlayCircle } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { useToast } from "@/components/ToastProvider";
 import { EmptyState, PageSkeleton } from "@/components/ui/Feedback";
+import { Pill, ShellSection, SurfaceCard, ToolbarButton } from "@/components/ui/DamolixPrimitives";
 import { fetchJson } from "@/lib/api";
 import { getActionLabel, getPlatformMeta } from "@/lib/platforms";
 
@@ -68,21 +70,21 @@ export default function CampaignDetailPage() {
       subtitle={data?.campaign.description || "Inspect attached leads, sequence steps, and campaign activity from the backend source of truth."}
       actions={
         <>
-          <Link href={`/campaigns/${params.id}/attach-leads`} className="rounded-2xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700">
+          <Link href={`/campaigns/${params.id}/attach-leads`} className="damolix-button-secondary">
             Attach leads
           </Link>
-          <button type="button" onClick={toggleStatus} disabled={saving} className="rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60">
-            {saving ? "Saving…" : data?.campaign.status === "active" ? "Pause" : "Resume"}
-          </button>
+          <ToolbarButton type="button" onClick={toggleStatus} disabled={saving}>
+            {saving ? "Saving..." : data?.campaign.status === "active" ? "Pause" : "Resume"}
+          </ToolbarButton>
         </>
       }
     >
-      {error ? <div className="rounded-3xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{error}</div> : null}
+      {error ? <div className="rounded-[1.6rem] border border-rose-200/80 bg-rose-50/90 p-4 text-rose-700">{error}</div> : null}
       {loading ? (
         <PageSkeleton cards={2} />
       ) : data ? (
         <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
-          <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
+          <SurfaceCard className="p-6">
             <div className="mb-5 flex items-center gap-3">
               {(() => {
                 const meta = getPlatformMeta(data.campaign.platform);
@@ -94,16 +96,16 @@ export default function CampaignDetailPage() {
                     </div>
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{meta.label}</p>
-                      <p className="text-sm text-slate-600">{data.campaign.status}</p>
+                      <Pill tone={data.campaign.status === "active" ? "success" : data.campaign.status === "paused" ? "warning" : "default"}>{data.campaign.status}</Pill>
                     </div>
                   </>
                 );
               })()}
             </div>
-            <h2 className="text-xl font-black text-slate-900">Sequence</h2>
+            <ShellSection eyebrow="Sequence" title="Live step architecture" description="Message logic, delay cadence, and platform execution settings." />
             <div className="mt-5 space-y-3">
               {data.steps.map((step) => (
-                <div key={step.id} className="rounded-2xl bg-slate-50 p-4">
+                <div key={step.id} className="rounded-[1.45rem] border border-slate-200/80 bg-white/85 p-4">
                   <p className="text-sm font-semibold text-slate-900">
                     Step {step.step_order}: {getActionLabel(step.platform || data.campaign.platform, step.action_type)}
                   </p>
@@ -113,30 +115,30 @@ export default function CampaignDetailPage() {
                 </div>
               ))}
             </div>
-          </section>
+          </SurfaceCard>
 
-          <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-black text-slate-900">Attached Leads</h2>
+          <SurfaceCard className="p-6">
+            <ShellSection eyebrow="Audience" title="Attached Leads" description="Every contact currently targeted by this sequence." />
             <div className="mt-5 space-y-3">
               {data.leads.length ? (
                 data.leads.map((lead) => (
-                  <div key={lead.id} className="rounded-2xl bg-slate-50 p-4">
+                  <div key={lead.id} className="rounded-[1.45rem] border border-slate-200/80 bg-white/85 p-4">
                     <p className="font-semibold text-slate-900">{[lead.first_name, lead.last_name].filter(Boolean).join(" ") || lead.email || `Lead ${lead.id}`}</p>
                     <p className="text-sm text-slate-600">{lead.email || "No email"}</p>
                   </div>
                 ))
               ) : (
-                <EmptyState title="No leads attached yet" description="Attach leads to turn this sequence into an active workflow." action={<Link href={`/campaigns/${params.id}/attach-leads`} className="rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white">Attach leads</Link>} />
+                <EmptyState title="No leads attached yet" description="Attach leads to turn this sequence into an active workflow." action={<Link href={`/campaigns/${params.id}/attach-leads`} className="damolix-button-primary">Attach leads</Link>} />
               )}
             </div>
-          </section>
+          </SurfaceCard>
 
-          <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm xl:col-span-2">
-            <h2 className="text-xl font-black text-slate-900">Execution Activity</h2>
+          <SurfaceCard className="p-6 xl:col-span-2">
+            <ShellSection eyebrow="Telemetry" title="Execution Activity" description="Campaign events coming back from real workspace activity." />
             <div className="mt-5 space-y-3">
               {data.activity.length ? (
                 data.activity.map((item) => (
-                  <div key={item.id} className="rounded-2xl bg-slate-50 p-4">
+                  <div key={item.id} className="rounded-[1.45rem] border border-slate-200/80 bg-white/85 p-4">
                     <div className="flex items-center gap-2">
                       {(() => {
                         const meta = getPlatformMeta(item.platform || data.campaign.platform);
@@ -150,13 +152,13 @@ export default function CampaignDetailPage() {
                   </div>
                 ))
               ) : (
-                <EmptyState title="No execution history yet" description="Activity will appear here once campaign steps run against attached leads." />
+                <EmptyState title="No execution history yet" description="Activity will appear here once campaign steps run against attached leads." icon={Activity} />
               )}
             </div>
-          </section>
+          </SurfaceCard>
         </div>
       ) : (
-        <EmptyState title="Campaign unavailable" description="The requested campaign could not be loaded for this workspace." />
+        <EmptyState title="Campaign unavailable" description="The requested campaign could not be loaded for this workspace." icon={PlayCircle} />
       )}
     </AppShell>
   );

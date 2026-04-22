@@ -1,7 +1,5 @@
-"use client";
-
-import SettingsCenter from "@/components/SettingsCenter";
+import { redirect } from "next/navigation";
 
 export default function AccountsPage() {
-  return <SettingsCenter />;
+  redirect("/settings");
 }

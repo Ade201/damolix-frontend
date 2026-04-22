@@ -1,47 +1,38 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { useMemo } from "react";
 import { DIAL_CODE_OPTIONS } from "@/lib/geo";
 
 type Props = {
   label: string;
   value: string;
-  onChange: (nextValue: string) => void;
+  selectedCountryCode?: string;
+  onChange: (nextValue: { dialCode: string; countryCode: string }) => void;
   disabled?: boolean;
 };
 
-export default function DialCodeSelect({ label, value, onChange, disabled = false }: Props) {
-  const [query, setQuery] = useState("");
-
-  const filteredOptions = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!term) return DIAL_CODE_OPTIONS;
-    return DIAL_CODE_OPTIONS.filter((item) => item.label.toLowerCase().includes(term) || item.dialCode.toLowerCase().includes(term));
-  }, [query]);
+export default function DialCodeSelect({ label, value, selectedCountryCode, onChange, disabled = false }: Props) {
+  const selectedValue = useMemo(() => {
+    const exactMatch = DIAL_CODE_OPTIONS.find((item) => item.countryCode === selectedCountryCode && item.dialCode === value);
+    if (exactMatch) return `${exactMatch.countryCode}:${exactMatch.dialCode}`;
+    const fallback = DIAL_CODE_OPTIONS.find((item) => item.dialCode === value) || DIAL_CODE_OPTIONS.find((item) => item.countryCode === selectedCountryCode);
+    return fallback ? `${fallback.countryCode}:${fallback.dialCode}` : "";
+  }, [selectedCountryCode, value]);
 
   return (
     <label className="grid gap-2">
       <span className="text-sm font-semibold text-slate-700">{label}</span>
-      <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
-        <Search className="h-4 w-4 text-slate-500" />
-        <input
-          type="search"
-          value={query}
-          disabled={disabled}
-          onChange={(event) => setQuery(event.target.value)}
-          className="w-full border-0 bg-transparent p-0 text-sm text-slate-900 outline-none placeholder:text-slate-400"
-          placeholder="Search dial code"
-        />
-      </div>
       <select
-        className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900"
-        value={value}
+        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-950"
+        value={selectedValue}
         disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          const [countryCode, dialCode] = event.target.value.split(":");
+          onChange({ countryCode, dialCode });
+        }}
       >
-        {filteredOptions.map((item) => (
-          <option key={`${item.dialCode}-${item.countryCode}`} value={item.dialCode}>
+        {DIAL_CODE_OPTIONS.map((item) => (
+          <option key={`${item.dialCode}-${item.countryCode}`} value={`${item.countryCode}:${item.dialCode}`}>
             {item.label}
           </option>
         ))}

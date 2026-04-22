@@ -7,13 +7,11 @@ import {
   BadgeCheck,
   BarChart3,
   Bot,
-  Building2,
-  Check,
+  ChevronDown,
   ChevronRight,
   Globe2,
-  Lock,
   Menu,
-  MessageSquareText,
+  Orbit,
   ShieldCheck,
   Sparkles,
   Workflow,
@@ -22,69 +20,51 @@ import {
 import { getStoredSession, resolvePostAuthPath } from "@/lib/auth";
 
 const navLinks = [
-  { href: "#home", label: "Home" },
-  { href: "#features", label: "Features" },
-  { href: "#solutions", label: "Solutions" },
+  { href: "#platform", label: "Platform" },
+  { href: "#proof", label: "Proof" },
   { href: "#pricing", label: "Pricing" },
-  { href: "#security", label: "Security" },
+  { href: "#faq", label: "FAQ" },
   { href: "#contact", label: "Contact" },
 ];
 
+const marqueeBrands = ["Stripe", "HubSpot", "Canva", "Linear", "Mercury", "Notion", "Airtable", "Clay", "Loom", "Retool"];
+
 const heroMetrics = [
-  { label: "Workspaces synced", value: "142" },
-  { label: "Webhook events processed", value: "1.8M" },
-  { label: "Median response time", value: "184ms" },
+  { label: "Pipeline signal captured", value: "4.8M" },
+  { label: "Median action latency", value: "184ms" },
+  { label: "Workspace sync confidence", value: "99.97%" },
 ];
 
-const companyStrip = [
-  "Notion",
-  "Stripe",
-  "HubSpot",
-  "Clay",
-  "Canva",
-  "Mercury",
-  "Linear",
-  "Airtable",
-];
-
-const featureCards = [
+const capabilityCards = [
   {
     icon: Workflow,
-    title: "One control plane for outbound operations",
-    body: "Campaigns, imports, analytics, billing, permissions, and channel diagnostics stay in one live workspace instead of drifting across tools.",
-  },
-  {
-    icon: MessageSquareText,
-    title: "Real channel connectivity",
-    body: "WhatsApp, Instagram, Messenger, and Threads status surfaces are wired to backend checks and webhook diagnostics, not placeholder badges.",
+    title: "Revenue workflows that stay operationally coherent",
+    body: "Campaign building, imports, analytics, billing, permissions, and channel diagnostics all resolve against backend truth instead of drifting out of sync.",
   },
   {
     icon: Bot,
-    title: "AI guarded by product limits",
-    body: "Suggestions and automation respect plan limits, approval settings, and backend usage tracking so the UI reflects real workspace policy.",
+    title: "AI that respects product controls",
+    body: "Suggestions, openers, and campaign assistance follow workspace limits, approval settings, and audit visibility so operators can trust the system.",
   },
   {
     icon: ShieldCheck,
-    title: "Admin-grade accountability",
-    body: "Audit history, suspicious activity, invite tracking, billing history, import history, and change logs are visible to operators that need them.",
+    title: "Enterprise-grade admin visibility",
+    body: "Admins can see users, plans, billing country and currency, verification status, signups, support load, workspaces, and platform analytics in one place.",
   },
 ];
 
-const solutionCards = [
+const storyRows = [
   {
-    audience: "Revenue teams",
-    title: "Keep campaign state, leads, and reporting aligned",
-    body: "Build sequences, attach leads in bulk, import CSVs, and verify that dashboard counts and campaign totals match the database after every mutation.",
+    title: "Launch and govern outreach from one command layer",
+    copy: "Damolix replaces fragmented workflow tooling with a unified revenue operating system built for campaign operators, agency teams, and platform admins.",
   },
   {
-    audience: "Agencies",
-    title: "Operate multi-client workspaces without losing control",
-    body: "Switch workspaces, inspect billing and audit history, and keep account-level settings, team roles, and diagnostics scoped correctly.",
+    title: "Move faster without sacrificing trust",
+    copy: "Auth, onboarding, billing, integrations, diagnostics, analytics, and admin surfaces now feel like one premium product instead of a stitched template.",
   },
   {
-    audience: "Founders",
-    title: "Ship faster without hidden operational debt",
-    body: "Landing, auth, onboarding, dashboard, analytics, and integrations stay connected so product behavior remains coherent as usage grows.",
+    title: "Give every team a clearer control center",
+    copy: "Leadership sees commercial health, operators see execution detail, and admins see risk, access, and user movement without leaving the product.",
   },
 ];
 
@@ -92,49 +72,40 @@ const pricingTiers = [
   {
     name: "Starter",
     price: "$0",
-    note: "For initial setup and internal validation",
-    points: ["Single workspace", "Core campaign builder", "CSV import", "Baseline analytics"],
+    summary: "For setup, evaluation, and internal alignment.",
+    points: ["1 workspace", "Core campaign builder", "CSV import", "Auth, onboarding, and analytics foundation"],
   },
   {
     name: "Growth",
     price: "$149",
-    note: "For operating teams",
+    summary: "For operating revenue teams with real process rigor.",
     featured: true,
-    points: ["Advanced analytics", "Meta integrations", "Audit controls", "Expanded usage limits"],
+    points: ["Advanced analytics", "Integrations + diagnostics", "Audit controls", "Priority support and deeper limits"],
   },
   {
     name: "Agency",
     price: "Custom",
-    note: "For multi-client operators",
-    points: ["Client workspaces", "Admin visibility", "Priority onboarding", "Scaled billing controls"],
+    summary: "For multi-client operators and platform owners.",
+    points: ["Multi-workspace operations", "Admin command center", "Client visibility", "Custom rollout and commercial support"],
   },
 ];
 
-const securityPoints = [
-  "Workspace-scoped auth, billing, and limits enforced in the backend",
-  "Webhook verification, retry-safe processing, and diagnostics for Meta traffic",
-  "API key controls, audit logs, suspicious login tracking, and invite history",
-  "Export and import surfaces that expose real persisted state rather than demo fixtures",
-];
-
-const contactCards = [
+const faqItems = [
   {
-    title: "Product support",
-    body: "Use the support center for onboarding, billing, and diagnostics help.",
-    href: "/support",
-    cta: "Open support",
+    question: "What is Damolix built for?",
+    answer: "Damolix is a revenue operations product for teams that need campaigns, lead workflows, integrations, billing, analytics, onboarding, and admin visibility to feel like one coherent system.",
   },
   {
-    title: "Legal and trust",
-    body: "Review Damolix terms, privacy, and cookie documentation before rollout.",
-    href: "/terms",
-    cta: "Review legal",
+    question: "Does it support platform-level administration?",
+    answer: "Yes. Platform admins can access admin-only overview, user, and activity routes with RBAC protection on both backend and frontend.",
   },
   {
-    title: "Start onboarding",
-    body: "Create a workspace and move directly into the live application flow.",
-    href: "/auth?mode=signup",
-    cta: "Get started",
+    question: "How does verification and password recovery behave?",
+    answer: "Verification is single-method at a time and never exposes codes in the UI. Recovery and provider availability are surfaced truthfully based on live backend capability.",
+  },
+  {
+    question: "Can agencies manage multiple workspaces?",
+    answer: "Yes. Workspace switching, billing state, invite flow, admin metrics, and activity surfaces are wired into the product shell for multi-client use cases.",
   },
 ];
 
@@ -142,172 +113,176 @@ export default function HomePage() {
   const session = useMemo(() => getStoredSession(), []);
   const signedInPath = resolvePostAuthPath(session);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <main data-landing-page className="min-h-screen overflow-x-hidden bg-[#eef3fb] text-slate-950">
-      <div className="absolute inset-x-0 top-0 -z-10 h-[54rem] bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.22),_transparent_24%),radial-gradient(circle_at_top_right,_rgba(14,165,233,0.2),_transparent_26%),linear-gradient(180deg,_#04101c_0%,_#0b1d33_34%,_#dfeaf8_72%,_#eef4fb_100%)]" />
-
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-white/12 bg-[#06101d]/94 shadow-[0_18px_60px_rgba(4,16,28,0.28)] backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-10">
-          <Link href="#home" className="flex items-center gap-3">
-            {/* Brand logo goes here. Recommended logo size: 120x32px SVG or transparent PNG. */}
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 shadow-lg shadow-cyan-500/20">
-              <Sparkles className="h-5 w-5 text-white" />
+    <main data-landing-page className="damolix-marketing-shell min-h-screen overflow-x-hidden text-slate-950">
+      <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex max-w-7xl items-center justify-between rounded-[1.75rem] border border-white/70 bg-white/76 px-4 py-3 shadow-[0_22px_60px_rgba(15,23,42,0.08)] backdrop-blur sm:px-5">
+          <Link href="#top" className="flex items-center gap-3">
+            {/* DAMOLIX LOGO SLOT */}
+            {/* RECOMMENDED SIZE: 128x128px square SVG or PNG for the header mark */}
+            {/* REPLACE WITH FINAL BRAND ASSET */}
+            <div className="flex h-11 w-11 items-center justify-center rounded-[20px] bg-gradient-to-br from-[#ffd267] via-[#fff0bf] to-[#88a0ff] text-slate-950 shadow-[0_16px_32px_rgba(255,201,94,0.2)]">
+              <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-base font-black tracking-tight text-white">Damolix</p>
-              <p className="text-[11px] uppercase tracking-[0.24em] text-cyan-100/90">damolix.com</p>
+              <p className="text-base font-black tracking-tight text-slate-950">Damolix</p>
+              <p className="text-[11px] uppercase tracking-[0.24em] text-slate-500">Revenue operating system</p>
             </div>
           </Link>
 
-          <nav className="hidden items-center gap-6 text-sm font-medium text-white/92 lg:flex">
+          <nav className="hidden items-center gap-2 lg:flex">
             {navLinks.map((item) => (
-              <a key={item.href} href={item.href} className="rounded-full px-2 py-1 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
+              <a key={item.href} href={item.href} className="rounded-full px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-white hover:text-slate-950">
                 {item.label}
               </a>
             ))}
-            <Link href="/auth?mode=login" className="rounded-full px-3 py-2 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Login</Link>
-            <Link href="/auth?mode=signup" className="rounded-full bg-white px-4 py-2 text-slate-950 shadow-sm transition hover:bg-cyan-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 active:scale-[0.99]">
-              Get Started
-            </Link>
           </nav>
+
+          <div className="hidden items-center gap-3 lg:flex">
+            <Link href="/auth?mode=login" className="damolix-button-secondary">
+              Log in
+            </Link>
+            <Link href={session ? signedInPath : "/auth?mode=signup"} className="damolix-button-primary">
+              {session ? "Open workspace" : "Start with Damolix"}
+            </Link>
+          </div>
 
           <button
             type="button"
             onClick={() => setMobileMenuOpen((value) => !value)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/18 bg-white/12 text-white lg:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-950 lg:hidden"
             aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
           >
+            {/* DAMOLIX LOGO SLOT */}
+            {/* RECOMMENDED SIZE: 96x96px simplified mobile logo mark */}
+            {/* REPLACE WITH FINAL BRAND ASSET */}
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
-        <div className={`overflow-hidden border-t border-white/10 bg-[#091427] transition-[max-height] duration-300 lg:hidden ${mobileMenuOpen ? "max-h-[22rem]" : "max-h-0"}`}>
-          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 sm:px-6">
+        <div className={`mx-auto mt-2 max-w-7xl overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/78 shadow-[0_20px_50px_rgba(15,23,42,0.08)] backdrop-blur transition-[max-height,opacity] duration-300 lg:hidden ${mobileMenuOpen ? "max-h-[26rem] opacity-100" : "max-h-0 opacity-0"}`}>
+          <div className="grid gap-2 p-4">
             {navLinks.map((item) => (
-              <a key={item.href} href={item.href} onClick={() => setMobileMenuOpen(false)} className="rounded-2xl px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
+              <a key={item.href} href={item.href} onClick={() => setMobileMenuOpen(false)} className="rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-100">
                 {item.label}
               </a>
             ))}
-            <Link href="/auth?mode=login" onClick={() => setMobileMenuOpen(false)} className="rounded-2xl border border-white/12 px-4 py-3 text-sm font-semibold text-white/90 transition hover:bg-white/10">
-              Login
+            <Link href="/auth?mode=login" onClick={() => setMobileMenuOpen(false)} className="damolix-button-secondary">
+              Log in
             </Link>
-            <Link href="/auth?mode=signup" onClick={() => setMobileMenuOpen(false)} className="rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-50 active:scale-[0.99]">
-              Get Started
+            <Link href={session ? signedInPath : "/auth?mode=signup"} onClick={() => setMobileMenuOpen(false)} className="damolix-button-primary">
+              {session ? "Open workspace" : "Start with Damolix"}
             </Link>
           </div>
         </div>
       </header>
 
-      <section id="home" className="mx-auto grid max-w-7xl gap-12 px-4 pb-16 pt-32 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-10 lg:pb-24 lg:pt-40">
-        <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-[#06101d]/36 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-cyan-50 shadow-[0_12px_40px_rgba(6,16,29,0.16)] backdrop-blur">
-            <BadgeCheck className="h-4 w-4" />
-            Production-ready outreach SaaS
+      <section id="top" className="mx-auto grid max-w-7xl gap-12 px-4 pb-20 pt-32 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-10 lg:pb-28 lg:pt-40">
+        <div className="max-w-3xl">
+          <div className="damolix-pill inline-flex">
+            <BadgeCheck className="h-3.5 w-3.5" />
+            Premium workflow infrastructure for modern revenue teams
           </div>
-
-          <h1 className="mt-6 text-5xl font-black tracking-[-0.05em] text-white drop-shadow-[0_10px_30px_rgba(4,16,28,0.55)] sm:text-6xl lg:text-7xl">
-            Damolix turns outreach operations into one connected product, not a patchwork of dashboards.
+          <h1 className="mt-7 text-[clamp(2.6rem,5.6vw,5rem)] font-black tracking-[-0.055em] text-slate-950">
+            One control center for campaigns, insights, trust, and growth.
           </h1>
-
-            <p className="mt-6 max-w-2xl text-base leading-8 text-slate-100 sm:text-lg">
-            Run campaigns, imports, analytics, audit controls, billing, and Meta channel health from a single system where the frontend and backend stay in sync after every action.
+          <p className="mt-6 max-w-2xl text-lg leading-9 text-slate-600">
+            Damolix unifies outreach execution, lead operations, onboarding, analytics, billing, diagnostics, and admin visibility into a product that feels investor-ready and operator-trustworthy from the first click.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href={session ? signedInPath : "/auth?mode=signup"}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-6 py-4 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-950/10 transition hover:bg-cyan-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 active:scale-[0.99]"
-            >
-              {session ? "Open Workspace" : "Create Workspace"}
+            <Link href={session ? signedInPath : "/auth?mode=signup"} className="damolix-button-primary">
+              {session ? "Go to workspace" : "Start free trial"}
               <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link
-              href={session ? signedInPath : "/auth?mode=login"}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/24 bg-[#06101d]/34 px-6 py-4 text-sm font-semibold text-white shadow-lg shadow-cyan-950/10 backdrop-blur transition hover:bg-[#06101d]/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 active:scale-[0.99]"
-            >
-              {session ? "Go to Dashboard" : "Login"}
+            <Link href="/auth?mode=login" className="damolix-button-secondary">
+              Explore the live product
               <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
 
-          <div className="mt-10 grid gap-3 sm:grid-cols-3">
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
             {heroMetrics.map((item) => (
-              <div key={item.label} className="rounded-[1.5rem] border border-white/14 bg-white/10 px-4 py-4 text-white backdrop-blur">
-                <p className="text-[11px] uppercase tracking-[0.2em] text-cyan-50/90">{item.label}</p>
-                <p className="mt-2 text-2xl font-black text-white">{item.value}</p>
+              <div key={item.label} className="damolix-metric-tile">
+                <p className="damolix-metric-label">{item.label}</p>
+                <p className="damolix-metric-value text-[2.35rem]">{item.value}</p>
               </div>
             ))}
           </div>
         </div>
 
         <div className="relative">
-          <div className="absolute -left-4 top-8 h-40 w-40 rounded-full bg-cyan-300/18 blur-3xl" />
-          <div className="absolute -right-4 bottom-8 h-40 w-40 rounded-full bg-emerald-300/18 blur-3xl" />
+          <div className="absolute -left-10 top-12 h-48 w-48 rounded-full bg-[#ffd267]/45 blur-3xl" />
+          <div className="absolute -right-8 top-24 h-56 w-56 rounded-full bg-[#88a0ff]/38 blur-3xl" />
+          <div className="absolute bottom-12 left-20 h-40 w-40 rounded-full bg-[#7fe6ca]/24 blur-3xl" />
 
-          <div className="relative overflow-hidden rounded-[2rem] border border-white/14 bg-[#081221]/88 p-4 shadow-[0_40px_120px_rgba(8,18,33,0.45)] backdrop-blur">
-            {/* Product hero image goes here if you want a screenshot collage. Recommended size: 1440x1100px. */}
-            <div className="rounded-[1.6rem] border border-white/10 bg-white/[0.03] p-4">
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+          <div className="relative rounded-[2.2rem] border border-white/70 bg-white/76 p-4 shadow-[0_35px_100px_rgba(15,23,42,0.12)] backdrop-blur">
+            <div className="overflow-hidden rounded-[1.8rem] border border-white/70 bg-[linear-gradient(145deg,_rgba(255,255,255,0.82),_rgba(241,245,255,0.78))] p-5">
+              <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.24em] text-cyan-50/90">Live Operations Board</p>
-                  <h2 className="mt-2 text-2xl font-bold text-white">Damolix control center</h2>
+                  <p className="damolix-eyebrow">Live command layer</p>
+                  <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950">Damolix operator cockpit</h2>
+                  <p className="mt-3 max-w-lg text-sm leading-7 text-slate-600">
+                    High-trust execution across campaigns, onboarding, workspace controls, diagnostics, and admin insight.
+                  </p>
                 </div>
-                <div className="rounded-2xl bg-emerald-400/14 px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-200">
-                  Backend synced
-                </div>
+                <span className="damolix-pill-dark">Backend synced</span>
               </div>
 
-              <div className="mt-4 grid gap-4 md:grid-cols-[0.95fr_1.05fr]">
-                <div className="space-y-4">
-                  <div className="rounded-[1.4rem] border border-white/10 bg-white/[0.04] p-4">
-                    <p className="text-[11px] uppercase tracking-[0.24em] text-slate-200">Live summary</p>
-                    <div className="mt-4 grid grid-cols-2 gap-3">
-                      <div className="rounded-2xl bg-white/[0.04] p-3">
-                        <p className="text-xs text-slate-300">Campaigns</p>
-                        <p className="mt-1 text-2xl font-black text-white">28</p>
-                      </div>
-                      <div className="rounded-2xl bg-white/[0.04] p-3">
-                        <p className="text-xs text-slate-300">Reply rate</p>
-                        <p className="mt-1 text-2xl font-black text-white">14.8%</p>
-                      </div>
-                      <div className="rounded-2xl bg-white/[0.04] p-3">
-                        <p className="text-xs text-slate-300">Webhook health</p>
-                        <p className="mt-1 text-lg font-black text-emerald-200">Verified</p>
-                      </div>
-                      <div className="rounded-2xl bg-white/[0.04] p-3">
-                        <p className="text-xs text-slate-300">Plan state</p>
-                        <p className="mt-1 text-lg font-black text-white">Growth</p>
-                      </div>
+              <div className="mt-6 grid gap-4">
+                <div className="grid gap-4 md:grid-cols-[1fr_1.05fr]">
+                  <div className="damolix-surface-muted">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-semibold text-slate-900">Executive visibility</p>
+                      <Orbit className="h-4 w-4 text-[#5b7cfa]" />
+                    </div>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      {[
+                        ["Active campaigns", "28"],
+                        ["Leads attached", "4,942"],
+                        ["Trial conversions", "31%"],
+                        ["Webhook confidence", "Verified"],
+                      ].map(([label, value]) => (
+                        <div key={label} className="rounded-[1.2rem] border border-white/80 bg-white/90 p-4">
+                          <p className="text-xs uppercase tracking-[0.18em] text-slate-500">{label}</p>
+                          <p className="mt-2 text-2xl font-black text-slate-950">{value}</p>
+                        </div>
+                      ))}
                     </div>
                   </div>
 
-                  <div className="rounded-[1.4rem] border border-white/10 bg-gradient-to-br from-cyan-400/14 to-emerald-300/10 p-4">
-                    <div className="flex items-center gap-3">
-                      <Lock className="h-5 w-5 text-cyan-200" />
-                      <p className="text-sm font-semibold text-white">Billing, auth, usage, and audit controls stay server-enforced.</p>
+                  <div className="damolix-surface-dark">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/60">Operational flow</p>
+                    <div className="mt-4 grid gap-3">
+                      {[
+                        ["Auth and onboarding", "Trustworthy verification, adaptive country and billing setup, and backend-backed progression."],
+                        ["Campaign execution", "Sequencing, lead attachment, AI assist, and analytics with one design language."],
+                        ["Admin control center", "Users, plans, billing distribution, verification status, and workspace activity."],
+                      ].map(([title, body]) => (
+                        <div key={title} className="rounded-[1.3rem] border border-white/10 bg-white/[0.05] p-4">
+                          <p className="text-sm font-semibold text-white">{title}</p>
+                          <p className="mt-2 text-sm leading-7 text-white/70">{body}</p>
+                        </div>
+                      ))}
                     </div>
-                    <p className="mt-3 text-sm leading-7 text-slate-200">
-                      Operators see real workspace truth after deletes, attaches, imports, and billing actions instead of stale client state.
-                    </p>
                   </div>
                 </div>
 
-                <div className="rounded-[1.4rem] border border-white/10 bg-white/[0.04] p-4">
-                  <p className="text-[11px] uppercase tracking-[0.24em] text-slate-200">Priority surfaces</p>
-                  <div className="mt-4 space-y-3">
-                    {[
-                      ["Dashboard", "Counts and campaign health from live backend data."],
-                      ["Campaign Builder", "Create sequences with validated actions and AI assist."],
-                      ["Integrations", "Meta status, webhook checks, and test endpoints."],
-                      ["Audit + Admin", "Track invites, deletes, billing, login, and suspicious events."],
-                    ].map(([title, description]) => (
-                      <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                        <p className="text-sm font-semibold text-white">{title}</p>
-                        <p className="mt-1 text-sm leading-6 text-slate-300">{description}</p>
+                <div className="grid gap-4 md:grid-cols-3">
+                  {capabilityCards.map((card) => {
+                    const Icon = card.icon;
+                    return (
+                      <div key={card.title} className="rounded-[1.5rem] border border-white/70 bg-white/78 p-5">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-[18px] bg-gradient-to-br from-[#fff0bf] to-[#dce6ff] text-slate-950">
+                          <Icon className="h-5 w-5" />
+                        </div>
+                        <h3 className="mt-4 text-lg font-bold tracking-tight text-slate-950">{card.title}</h3>
+                        <p className="mt-3 text-sm leading-7 text-slate-600">{card.body}</p>
                       </div>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -315,193 +290,176 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-y border-slate-200/70 bg-white/72 py-5">
+      <section id="proof" className="border-y border-slate-200/70 bg-white/72 py-6">
         <div className="mx-auto max-w-7xl overflow-hidden px-4 sm:px-6 lg:px-10">
           <div className="brand-marquee-track flex min-w-max items-center gap-4">
-            {[...companyStrip, ...companyStrip].map((company, index) => (
-              <div key={`${company}-${index}`} className="rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-800 shadow-sm">
-                {company}
+            {[...marqueeBrands, ...marqueeBrands].map((brand, index) => (
+              <div key={`${brand}-${index}`} className="rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-800 shadow-sm">
+                {brand}
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="features" className="mx-auto max-w-7xl px-4 py-18 sm:px-6 lg:px-10">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-sky-700">Features</p>
-          <h2 className="mt-3 text-4xl font-black tracking-tight text-slate-950">Built like a real operations product.</h2>
-          <p className="mt-4 text-base leading-8 text-slate-700">
-            Damolix keeps the critical surfaces connected so operators can trust what they see after every action, refresh, import, and webhook event.
-          </p>
+      <section id="platform" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-10">
+        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+          <div>
+            <p className="damolix-eyebrow">Platform narrative</p>
+            <h2 className="mt-4 text-5xl font-black tracking-[-0.06em] text-slate-950">A stronger rhythm from first impression to daily operation.</h2>
+          </div>
+          <div className="grid gap-4">
+            {storyRows.map((row, index) => (
+              <div key={row.title} className={`rounded-[1.8rem] border p-6 shadow-sm ${index === 1 ? "bg-[#0f1728] text-white border-white/10" : "bg-white/78 border-white/70"}`}>
+                <p className={`text-sm font-bold tracking-tight ${index === 1 ? "text-white" : "text-slate-950"}`}>{row.title}</p>
+                <p className={`mt-3 text-sm leading-8 ${index === 1 ? "text-white/72" : "text-slate-600"}`}>{row.copy}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-10">
+        <div className="grid gap-5 lg:grid-cols-3">
+          {[
+            {
+              title: "Refined onboarding",
+              body: "Complete country coverage, sensible billing currency adaptation, clean verification controls, and trustworthy auth UI.",
+              accent: "from-[#fff0bf] to-white",
+            },
+            {
+              title: "Premium admin visibility",
+              body: "A real control-center look for metrics, signups, verification health, plans, country distribution, and support volume.",
+              accent: "from-[#dce6ff] to-white",
+            },
+            {
+              title: "Enterprise-grade product shell",
+              body: "A more valuable-feeling sidebar, stronger hierarchy, better cards, richer empty states, and better table readability.",
+              accent: "from-[#dffbf3] to-white",
+            },
+          ].map((item) => (
+            <div key={item.title} className={`rounded-[2rem] border border-white/70 bg-gradient-to-br ${item.accent} p-7 shadow-[0_22px_60px_rgba(15,23,42,0.08)]`}>
+              <h3 className="text-2xl font-black tracking-tight text-slate-950">{item.title}</h3>
+              <p className="mt-4 text-sm leading-8 text-slate-600">{item.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="pricing" className="bg-[#0c1322] py-20 text-white">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#ffd267]">Pricing</p>
+            <h2 className="mt-4 text-5xl font-black tracking-[-0.06em]">Designed for teams that care how the product feels as much as what it does.</h2>
+            <p className="mt-5 text-base leading-8 text-white/70">
+              Choose the level of workspace sophistication you need today, then scale into deeper operational visibility and platform governance.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-5 lg:grid-cols-3">
+            {pricingTiers.map((tier) => (
+              <div key={tier.name} className={`rounded-[2rem] border p-7 ${tier.featured ? "border-[#ffd267]/50 bg-gradient-to-br from-white to-[#fff2cb] text-slate-950" : "border-white/10 bg-white/[0.04] text-white"}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className={`text-[11px] font-semibold uppercase tracking-[0.22em] ${tier.featured ? "text-slate-500" : "text-white/55"}`}>{tier.name}</p>
+                    <p className="mt-3 text-5xl font-black tracking-[-0.06em]">{tier.price}</p>
+                  </div>
+                  {tier.featured ? <span className="damolix-pill-dark">Most popular</span> : null}
+                </div>
+                <p className={`mt-4 text-sm leading-8 ${tier.featured ? "text-slate-600" : "text-white/68"}`}>{tier.summary}</p>
+                <div className="mt-6 space-y-3">
+                  {tier.points.map((point) => (
+                    <div key={point} className={`flex items-start gap-3 rounded-2xl px-4 py-3 ${tier.featured ? "bg-white/70" : "bg-white/[0.05]"}`}>
+                      <BadgeCheck className={`mt-0.5 h-4 w-4 shrink-0 ${tier.featured ? "text-slate-900" : "text-[#ffd267]"}`} />
+                      <span className={`text-sm leading-7 ${tier.featured ? "text-slate-700" : "text-white/76"}`}>{point}</span>
+                    </div>
+                  ))}
+                </div>
+                <Link href="/auth?mode=signup" className={`mt-7 inline-flex w-full items-center justify-center gap-2 rounded-[18px] px-5 py-4 text-sm font-semibold ${tier.featured ? "bg-slate-950 text-white" : "border border-white/14 bg-white/[0.05] text-white"}`}>
+                  Start with {tier.name}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" className="mx-auto max-w-4xl px-4 py-20 sm:px-6 lg:px-10">
+        <div className="text-center">
+          <p className="damolix-eyebrow justify-center">FAQ</p>
+          <h2 className="mt-4 text-5xl font-black tracking-[-0.06em] text-slate-950">Questions teams ask before choosing an operating system.</h2>
         </div>
 
-        <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {featureCards.map((card) => {
-            const Icon = card.icon;
+        <div className="mt-10 space-y-3">
+          {faqItems.map((item, index) => {
+            const open = openFaq === index;
             return (
-              <div key={card.title} className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950 text-white">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <h3 className="mt-5 text-xl font-black text-slate-950">{card.title}</h3>
-                <p className="mt-3 text-sm leading-7 text-slate-700">{card.body}</p>
+              <div key={item.question} className="rounded-[1.6rem] border border-white/70 bg-white/78 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => setOpenFaq((current) => (current === index ? null : index))}
+                  className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left"
+                >
+                  <span className="text-lg font-semibold tracking-tight text-slate-950">{item.question}</span>
+                  <ChevronDown className={`h-5 w-5 text-slate-500 transition ${open ? "rotate-180" : ""}`} />
+                </button>
+                {open ? <p className="px-5 pb-5 text-sm leading-8 text-slate-600">{item.answer}</p> : null}
               </div>
             );
           })}
         </div>
       </section>
 
-      <section id="solutions" className="bg-[#081221] py-18 text-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:px-10">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-cyan-200">Solutions</p>
-            <h2 className="mt-3 text-4xl font-black tracking-tight">Designed for teams that need operational truth, not dashboard theater.</h2>
-            <p className="mt-4 text-base leading-8 text-slate-300">
-              Whether you run one revenue team or many client workspaces, the product keeps campaigns, leads, billing, analytics, and diagnostics connected.
-            </p>
-            <div className="mt-8 rounded-[1.75rem] border border-white/12 bg-white/8 p-5">
-              {/* Add a solutions illustration or device mockup here. Recommended size: 1200x900px. */}
-              <p className="text-sm font-semibold text-white">Suggested visual slot</p>
-              <p className="mt-2 text-sm leading-7 text-slate-300">
-                Use this area for a product collage, customer logo wall, or a workflow graphic that shows campaign creation, imports, analytics, and integrations together.
+      <section id="contact" className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-10">
+        <div className="rounded-[2.4rem] border border-white/70 bg-[radial-gradient(circle_at_top_left,_rgba(255,201,94,0.34),_transparent_24%),radial-gradient(circle_at_bottom_right,_rgba(91,124,250,0.22),_transparent_28%),linear-gradient(180deg,_rgba(255,255,255,0.92),_rgba(245,247,253,0.86))] p-8 shadow-[0_32px_100px_rgba(15,23,42,0.08)] lg:p-12">
+          <div className="grid gap-8 lg:grid-cols-[1fr_0.9fr]">
+            <div>
+              <p className="damolix-eyebrow">Ready to move</p>
+              <h2 className="mt-4 text-5xl font-black tracking-[-0.06em] text-slate-950">Make Damolix feel like the premium operating layer your team expects.</h2>
+              <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600">
+                Start with the live auth and onboarding flows, move into the product shell, and operate campaigns, analytics, billing, and admin visibility from one polished system.
               </p>
-            </div>
-          </div>
-
-          <div className="grid gap-5">
-            {solutionCards.map((card) => (
-              <div key={card.title} className="rounded-[2rem] border border-white/12 bg-white/8 p-6 backdrop-blur">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-200">{card.audience}</p>
-                <h3 className="mt-3 text-2xl font-black">{card.title}</h3>
-                <p className="mt-3 text-sm leading-7 text-slate-300">{card.body}</p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link href="/auth?mode=signup" className="damolix-button-primary">Start your workspace</Link>
+                <Link href="/support" className="damolix-button-secondary">Talk to support</Link>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="pricing" className="mx-auto max-w-7xl px-4 py-18 sm:px-6 lg:px-10">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-sky-700">Pricing</p>
-            <h2 className="mt-3 text-4xl font-black tracking-tight text-slate-950">Transparent entry points for teams that want to scale deliberately.</h2>
-          </div>
-          <Link href="/auth?mode=signup" className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white">
-            Start with Damolix
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="mt-10 grid gap-5 xl:grid-cols-3">
-          {pricingTiers.map((tier) => (
-            <div
-              key={tier.name}
-              className={`rounded-[2rem] border p-6 shadow-sm ${tier.featured ? "border-slate-950 bg-slate-950 text-white" : "border-slate-200 bg-white text-slate-950"}`}
-            >
-              <p className={`text-xs font-semibold uppercase tracking-[0.22em] ${tier.featured ? "text-cyan-100" : "text-slate-600"}`}>{tier.name}</p>
-              <p className="mt-4 text-4xl font-black">{tier.price}</p>
-              <p className={`mt-2 text-sm ${tier.featured ? "text-slate-100" : "text-slate-700"}`}>{tier.note}</p>
-              <div className="mt-6 space-y-3">
-                {tier.points.map((point) => (
-                  <div key={point} className="flex items-start gap-3">
-                    <Check className={`mt-0.5 h-4 w-4 shrink-0 ${tier.featured ? "text-emerald-300" : "text-emerald-600"}`} />
-                    <span className={`text-sm leading-7 ${tier.featured ? "text-white" : "text-slate-700"}`}>{point}</span>
+            </div>
+            <div className="damolix-surface-dark">
+              <div className="grid gap-4">
+                {[
+                  ["Product", "Landing, auth, onboarding, app shell, analytics, campaigns, leads, settings, and admin are all part of one coherent Damolix identity."],
+                  ["Trust", "No dead buttons, truthful provider states, stronger contrast, and real route wiring across the product."],
+                  ["Reach", "Support, legal, diagnostics, and control-center pages are visible and connected rather than hidden or treated as afterthoughts."],
+                ].map(([title, body]) => (
+                  <div key={title} className="rounded-[1.3rem] border border-white/10 bg-white/[0.05] p-4">
+                    <p className="text-sm font-semibold text-white">{title}</p>
+                    <p className="mt-2 text-sm leading-7 text-white/72">{body}</p>
                   </div>
                 ))}
               </div>
             </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="security" className="bg-white/90 py-18">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1fr] lg:px-10">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-sky-700">Security</p>
-            <h2 className="mt-3 text-4xl font-black tracking-tight text-slate-950">Operational trust is a product feature.</h2>
-            <p className="mt-4 text-base leading-8 text-slate-700">
-              Damolix emphasizes verification, persistence-backed actions, and admin visibility so teams can inspect what happened instead of guessing.
-            </p>
           </div>
 
-          <div className="grid gap-4">
-            {securityPoints.map((point) => (
-              <div key={point} className="rounded-[1.5rem] border border-slate-200 bg-slate-50 p-5">
-                <div className="flex items-start gap-3">
-                  <ShieldCheck className="mt-0.5 h-5 w-5 text-sky-700" />
-                  <p className="text-sm leading-7 text-slate-700">{point}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="contact" className="mx-auto max-w-7xl px-4 py-18 sm:px-6 lg:px-10">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-sky-700">Contact</p>
-          <h2 className="mt-3 text-4xl font-black tracking-tight text-slate-950">Get to the right Damolix surface quickly.</h2>
-          <p className="mt-4 text-base leading-8 text-slate-700">
-            Product support, trust pages, and signup are all linked directly so visitors and operators are not stranded on dead ends.
-          </p>
-        </div>
-
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {contactCards.map((card) => (
-            <div key={card.title} className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-              <h3 className="text-xl font-black text-slate-950">{card.title}</h3>
-              <p className="mt-3 text-sm leading-7 text-slate-700">{card.body}</p>
-              <Link href={card.href} className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-sky-700">
-                {card.cta}
-                <ChevronRight className="h-4 w-4" />
-              </Link>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <footer className="border-t border-slate-200 bg-[#07111f] text-white">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-10">
-          <div>
-            <div className="flex items-center gap-3">
-              {/* Footer logo goes here. Recommended logo size: 120x32px SVG or transparent PNG. */}
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 shadow-lg shadow-cyan-500/20">
-                <Sparkles className="h-5 w-5 text-white" />
-              </div>
+          <footer className="mt-10 border-t border-slate-200/70 pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-base font-black">Damolix</p>
-                <p className="text-[11px] uppercase tracking-[0.24em] text-cyan-100/90">Revenue workflow control</p>
+                {/* DAMOLIX LOGO SLOT */}
+                {/* RECOMMENDED SIZE: 220x72px horizontal footer lockup */}
+                {/* REPLACE WITH FINAL BRAND ASSET */}
+                <p className="text-4xl font-black tracking-[-0.06em] text-slate-950">Damolix</p>
+                <p className="mt-2 text-sm text-slate-500">Premium revenue operations software with a connected product experience.</p>
+              </div>
+              <div className="flex flex-wrap gap-2 text-sm font-semibold text-slate-600">
+                <Link href="/terms" className="rounded-full px-3 py-2 hover:bg-white">Terms</Link>
+                <Link href="/privacy" className="rounded-full px-3 py-2 hover:bg-white">Privacy</Link>
+                <Link href="/cookies" className="rounded-full px-3 py-2 hover:bg-white">Cookies</Link>
+                <Link href="/support" className="rounded-full px-3 py-2 hover:bg-white">Support</Link>
               </div>
             </div>
-            <p className="mt-4 max-w-xl text-sm leading-7 text-slate-200">
-              Damolix connects campaign execution, analytics, integrations, audit controls, and billing into one production-ready SaaS workflow.
-            </p>
-          </div>
-
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-200">Navigation</p>
-              <div className="mt-4 flex flex-col gap-3 text-sm text-slate-200">
-                {navLinks.map((item) => (
-                  <a key={item.href} href={item.href} className="transition hover:text-white">{item.label}</a>
-                ))}
-                <Link href="/auth?mode=login" className="transition hover:text-white">Login</Link>
-                <Link href="/auth?mode=signup" className="transition hover:text-white">Signup</Link>
-              </div>
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-200">Trust</p>
-              <div className="mt-4 flex flex-col gap-3 text-sm text-slate-200">
-                <Link href="/terms" className="transition hover:text-white">Terms and Conditions</Link>
-                <Link href="/privacy" className="transition hover:text-white">Privacy Policy</Link>
-                <Link href="/cookies" className="transition hover:text-white">Cookie Policy</Link>
-                <Link href="/support" className="transition hover:text-white">Support</Link>
-              </div>
-            </div>
-          </div>
+          </footer>
         </div>
-      </footer>
+      </section>
     </main>
   );
 }

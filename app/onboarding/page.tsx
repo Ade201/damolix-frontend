@@ -1,13 +1,15 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowRight, Building2, Globe2, Layers3 } from "lucide-react";
 import CountrySelect from "@/components/CountrySelect";
-import DialCodeSelect from "@/components/DialCodeSelect";
 import { useToast } from "@/components/ToastProvider";
 import { InlineLoading, PageSkeleton } from "@/components/ui/Feedback";
+import { Pill, SurfaceCard } from "@/components/ui/DamolixPrimitives";
 import { fetchJson } from "@/lib/api";
-import { countryByCode, currencyForCountry, dialCodeForCountry } from "@/lib/geo";
+import { countryByCode, currencyForCountry } from "@/lib/geo";
 import { getStoredSession, persistSession, resolvePostAuthPath, type AuthSession } from "@/lib/auth";
 
 type OnboardingResponse = {
@@ -27,6 +29,7 @@ export default function OnboardingPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [useSeparateBillingCountry, setUseSeparateBillingCountry] = useState(false);
   const [form, setForm] = useState({
     account_type: "individual",
     primary_use_case: "",
@@ -34,7 +37,6 @@ export default function OnboardingPage() {
     currency_preference: "USD",
     country: "US",
     billing_country: "US",
-    phone_country_code: "+1",
     trial_choice: "",
     workspace_name: "",
   });
@@ -54,7 +56,6 @@ export default function OnboardingPage() {
       country: stored.user.country || current.country,
       billing_country: stored.user.billing_country || stored.user.country || current.billing_country,
       currency_preference: stored.user.currency_preference || currencyForCountry(stored.user.billing_country || stored.user.country || current.billing_country),
-      phone_country_code: stored.user.phone_country_code || current.phone_country_code,
     }));
     setSession(stored);
   }, [router]);
@@ -93,7 +94,7 @@ export default function OnboardingPage() {
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-slate-50 px-6 py-10">
+      <div className="min-h-screen bg-[#f4f7fb] px-3 py-4 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-4xl">
           <PageSkeleton cards={2} />
         </div>
@@ -104,105 +105,177 @@ export default function OnboardingPage() {
   const selectedBillingCountry = countryByCode(form.billing_country);
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(34,197,94,0.12),_transparent_30%),linear-gradient(180deg,_#f8fafc_0%,_#eef2ff_100%)] px-6 py-10">
-      <div className="mx-auto max-w-4xl rounded-[2.5rem] border border-white/60 bg-white/85 p-8 shadow-xl backdrop-blur">
-        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-emerald-600">Onboarding</p>
-        <h1 className="mt-3 text-4xl font-black text-slate-900">Configure your workspace</h1>
-        <p className="mt-3 text-sm text-slate-600">This determines whether you land in the individual workspace or the agency/team workspace.</p>
-        {message ? <div className="mt-4 rounded-3xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{message}</div> : null}
+    <div className="min-h-screen bg-[#f4f7fb] px-3 py-4 sm:px-6 sm:py-8">
+      <div className="mx-auto grid max-w-6xl gap-8 xl:grid-cols-[0.92fr_1.08fr]">
+        <SurfaceCard tone="dark" className="flex flex-col justify-between p-5 sm:p-7 lg:p-8">
+          <div>
+            <Pill tone="dark">Damolix setup</Pill>
+            <h1 className="mt-5 max-w-md text-4xl font-black tracking-tight text-white sm:text-5xl">Turn account creation into a polished workspace launch.</h1>
+            <p className="mt-4 max-w-lg text-sm leading-7 text-slate-300">
+              Configure billing country, team shape, channels, and workspace intent before Damolix drops you into the right dashboard.
+            </p>
+          </div>
 
-        <form className="mt-8 grid gap-5 md:grid-cols-2" onSubmit={submit}>
-          <label className="space-y-2">
-            <span className="text-sm font-semibold text-slate-700">Account type</span>
-            <select className="w-full rounded-2xl border border-slate-200 px-4 py-3" value={form.account_type} onChange={(event) => setForm({ ...form, account_type: event.target.value })}>
-              <option value="individual">Individual account</option>
-              <option value="agency">Agency or team account</option>
-            </select>
-          </label>
+          <div className="mt-8 space-y-4">
+            {[
+              { icon: Building2, title: "Workspace-aware", body: "Agency and individual journeys land in the right operating view instead of a generic shell." },
+              { icon: Globe2, title: "Country-smart billing", body: `Billing country ${selectedBillingCountry.label} maps cleanly to ${selectedBillingCountry.currency}.` },
+              { icon: Layers3, title: "Channel-ready defaults", body: "Preferred channels and account type shape the first-run experience immediately." },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className="rounded-[1.5rem] border border-white/10 bg-white/8 p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-white">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-white">{item.title}</p>
+                      <p className="mt-1 text-sm text-slate-300">{item.body}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
-          <label className="space-y-2">
-            <span className="text-sm font-semibold text-slate-700">Primary use case</span>
-            <input className="w-full rounded-2xl border border-slate-200 px-4 py-3" value={form.primary_use_case} onChange={(event) => setForm({ ...form, primary_use_case: event.target.value })} placeholder="Lead gen, outbound sales, client operations…" />
-          </label>
-
-          <label className="space-y-2">
-            <span className="text-sm font-semibold text-slate-700">Currency preference</span>
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900">
-              {form.currency_preference}
+          <div className="mt-8 flex items-center justify-between gap-3 rounded-[1.5rem] border border-white/10 bg-white/8 p-4 text-sm text-slate-200">
+            <div>
+              <p className="font-semibold text-white">Signed in as {session.user.email}</p>
+              <p className="mt-1 text-slate-300">You will be redirected to the proper Damolix workspace after submission.</p>
             </div>
-            <p className="text-xs text-slate-500">Billing country {selectedBillingCountry.label} maps to {selectedBillingCountry.currency}.</p>
-          </label>
+            <Link href="/dashboard" className="inline-flex items-center gap-2 font-semibold text-white transition hover:text-sky-200">
+              Back to app
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </SurfaceCard>
 
-          <label className="space-y-2">
-            <span className="text-sm font-semibold text-slate-700">Trial choice</span>
-            <select className="w-full rounded-2xl border border-slate-200 px-4 py-3" value={form.trial_choice} onChange={(event) => setForm({ ...form, trial_choice: event.target.value })}>
-              <option value="">Select a trial</option>
-              <option value="starter">Starter trial</option>
-              <option value="growth">Growth trial</option>
-              <option value="agency">Agency trial</option>
-            </select>
-          </label>
+        <SurfaceCard className="p-5 sm:p-7 lg:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-sky-700">Onboarding</p>
+          <h2 className="mt-3 text-4xl font-black tracking-tight text-slate-950">Configure your workspace</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">This determines whether you land in the individual workspace or the agency/team workspace.</p>
+          {message ? <div className="mt-4 rounded-[1.5rem] border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{message}</div> : null}
 
-          <CountrySelect
-            label="Country"
-            value={form.country}
-            onChange={(nextValue) => setForm({ ...form, country: nextValue, phone_country_code: dialCodeForCountry(nextValue) })}
-          />
-
-          <CountrySelect
-            label="Billing country"
-            value={form.billing_country}
-            onChange={(nextValue) => setForm({ ...form, billing_country: nextValue, currency_preference: currencyForCountry(nextValue) })}
-            helperText="Search by country, ISO code, dial code, or currency."
-          />
-
-          <DialCodeSelect
-            label="Phone country code"
-            value={form.phone_country_code}
-            onChange={(nextValue) => setForm({ ...form, phone_country_code: nextValue })}
-          />
-
-          {form.account_type === "agency" ? (
-            <label className="space-y-2 md:col-span-2">
-              <span className="text-sm font-semibold text-slate-700">Workspace name</span>
-              <input className="w-full rounded-2xl border border-slate-200 px-4 py-3" value={form.workspace_name} onChange={(event) => setForm({ ...form, workspace_name: event.target.value })} placeholder="Acme RevOps" />
+          <form className="mt-6 grid gap-4 md:grid-cols-2 sm:mt-8 sm:gap-5" onSubmit={submit}>
+            <label className="space-y-2">
+              <span className="text-sm font-semibold text-slate-700">Account type</span>
+              <select className="w-full rounded-[1.15rem] border border-slate-200/80 bg-white/90 px-4 py-3" value={form.account_type} onChange={(event) => setForm({ ...form, account_type: event.target.value })}>
+                <option value="individual">Individual account</option>
+                <option value="agency">Agency or team account</option>
+              </select>
             </label>
-          ) : null}
 
-          <div className="space-y-3 md:col-span-2">
-            <p className="text-sm font-semibold text-slate-700">Preferred channels</p>
-            <div className="flex flex-wrap gap-3">
-              {channelOptions.map((channel) => {
-                const active = form.preferred_channels.includes(channel);
-                return (
-                  <button
-                    key={channel}
-                    type="button"
-                    disabled={submitting}
-                    onClick={() =>
+            <label className="space-y-2">
+              <span className="text-sm font-semibold text-slate-700">Primary use case</span>
+              <input className="w-full rounded-[1.15rem] border border-slate-200/80 bg-white/90 px-4 py-3" value={form.primary_use_case} onChange={(event) => setForm({ ...form, primary_use_case: event.target.value })} placeholder="Lead gen, outbound sales, client operations..." />
+            </label>
+
+            <label className="space-y-2">
+              <span className="text-sm font-semibold text-slate-700">Currency preference</span>
+              <div className="rounded-[1.15rem] border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-slate-900">
+                {form.currency_preference}
+              </div>
+              <p className="text-xs text-slate-500">Billing country {selectedBillingCountry.label} maps to {selectedBillingCountry.currency}.</p>
+            </label>
+
+            <label className="space-y-2">
+              <span className="text-sm font-semibold text-slate-700">Trial choice</span>
+              <select className="w-full rounded-[1.15rem] border border-slate-200/80 bg-white/90 px-4 py-3" value={form.trial_choice} onChange={(event) => setForm({ ...form, trial_choice: event.target.value })}>
+                <option value="">Select a trial</option>
+                <option value="starter">Starter trial</option>
+                <option value="growth">Growth trial</option>
+                <option value="agency">Agency trial</option>
+              </select>
+            </label>
+
+            <CountrySelect
+              label="Country"
+              value={form.country}
+              onChange={(nextValue) =>
+                setForm((current) => ({
+                  ...current,
+                  country: nextValue,
+                  billing_country: useSeparateBillingCountry ? current.billing_country : nextValue,
+                  currency_preference: currencyForCountry(useSeparateBillingCountry ? current.billing_country : nextValue),
+                }))
+              }
+            />
+
+            <label className="space-y-2">
+              <span className="text-sm font-semibold text-slate-700">Billing setup</span>
+              <label className="flex items-start gap-3 rounded-[1.15rem] border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={useSeparateBillingCountry}
+                  onChange={(event) => {
+                    const nextValue = event.target.checked;
+                    setUseSeparateBillingCountry(nextValue);
+                    if (!nextValue) {
                       setForm((current) => ({
                         ...current,
-                        preferred_channels: active
-                          ? current.preferred_channels.filter((item) => item !== channel)
-                          : [...current.preferred_channels, channel],
-                      }))
+                        billing_country: current.country,
+                        currency_preference: currencyForCountry(current.country),
+                      }));
                     }
-                    className={`rounded-2xl border px-4 py-2 text-sm font-semibold ${active ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 text-slate-700"}`}
-                  >
-                    {channel}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                  }}
+                />
+                <span>Use a different billing country from your main country</span>
+              </label>
+            </label>
 
-          <div className="space-y-3 md:col-span-2">
-            <button disabled={submitting} className="w-full rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">
-              {submitting ? "Completing setup…" : "Complete onboarding"}
-            </button>
-            {submitting ? <InlineLoading label="Saving workspace preferences and preparing your dashboard…" /> : null}
-          </div>
-        </form>
+            {useSeparateBillingCountry ? (
+              <CountrySelect
+                label="Billing country"
+                value={form.billing_country}
+                onChange={(nextValue) => setForm({ ...form, billing_country: nextValue, currency_preference: currencyForCountry(nextValue) })}
+                helperText="Search by country, ISO code, dial code, or currency."
+              />
+            ) : null}
+
+            {form.account_type === "agency" ? (
+              <label className="space-y-2 md:col-span-2">
+                <span className="text-sm font-semibold text-slate-700">Workspace name</span>
+                <input className="w-full rounded-[1.15rem] border border-slate-200/80 bg-white/90 px-4 py-3" value={form.workspace_name} onChange={(event) => setForm({ ...form, workspace_name: event.target.value })} placeholder="Acme RevOps" />
+              </label>
+            ) : null}
+
+            <div className="space-y-3 md:col-span-2">
+              <p className="text-sm font-semibold text-slate-700">Preferred channels</p>
+              <div className="flex flex-wrap gap-3">
+                {channelOptions.map((channel) => {
+                  const active = form.preferred_channels.includes(channel);
+                  return (
+                    <button
+                      key={channel}
+                      type="button"
+                      disabled={submitting}
+                      onClick={() =>
+                        setForm((current) => ({
+                          ...current,
+                          preferred_channels: active
+                            ? current.preferred_channels.filter((item) => item !== channel)
+                            : [...current.preferred_channels, channel],
+                        }))
+                      }
+                      className={`rounded-[1.05rem] border px-4 py-2 text-sm font-semibold transition ${active ? "border-slate-950 bg-slate-950 text-white shadow-[0_24px_60px_-36px_rgba(15,23,42,0.55)]" : "border-slate-300 bg-white/80 text-slate-700 hover:border-slate-400 hover:bg-slate-50"}`}
+                    >
+                      {channel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-3 md:col-span-2">
+              <button disabled={submitting} className="w-full rounded-[1.2rem] bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(15,23,42,0.18)] transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">
+                {submitting ? "Completing setup..." : "Complete onboarding"}
+              </button>
+              {submitting ? <InlineLoading label="Saving workspace preferences and preparing your dashboard..." /> : null}
+            </div>
+          </form>
+        </SurfaceCard>
       </div>
     </div>
   );

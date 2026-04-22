@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Download, RefreshCcw } from "lucide-react";
+import { BarChart3, BrainCircuit, Download, RefreshCcw, Wallet } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { useToast } from "@/components/ToastProvider";
 import { EmptyState, PageSkeleton } from "@/components/ui/Feedback";
+import { MetricTile, Pill, ShellSection, SurfaceCard, ToolbarButton } from "@/components/ui/DamolixPrimitives";
 import { apiUrl, fetchJson } from "@/lib/api";
 import { getStoredToken } from "@/lib/auth";
 
@@ -113,38 +114,26 @@ function formatMoney(amountMinor: number, currency: string | null) {
   }).format((amountMinor || 0) / 100);
 }
 
-function MetricCard({ label, value, note }: { label: string; value: string | number; note?: string }) {
-  return (
-    <div className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">{label}</p>
-      <p className="mt-3 text-3xl font-black text-slate-950">{value}</p>
-      {note ? <p className="mt-2 text-sm text-slate-500">{note}</p> : null}
-    </div>
-  );
-}
-
 function HorizontalBars({
   items,
   valueKey,
   labelKey,
-  tone = "bg-sky-500",
 }: {
   items: Array<Record<string, string | number>>;
   valueKey: string;
   labelKey: string;
-  tone?: string;
 }) {
   const max = Math.max(...items.map((item) => Number(item[valueKey] || 0)), 1);
   return (
     <div className="space-y-3">
       {items.map((item, index) => (
-        <div key={`${String(item[labelKey])}-${index}`} className="rounded-2xl bg-slate-50 p-4">
+        <div key={`${String(item[labelKey])}-${index}`} className="rounded-[1.35rem] border border-slate-200/70 bg-white/80 p-4">
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="font-semibold capitalize text-slate-900">{String(item[labelKey]).replace(/_/g, " ")}</span>
             <span className="text-slate-600">{Number(item[valueKey] || 0)}</span>
           </div>
           <div className="mt-3 h-2.5 rounded-full bg-slate-200">
-            <div className={`h-2.5 rounded-full ${tone}`} style={{ width: `${(Number(item[valueKey] || 0) / max) * 100}%` }} />
+            <div className="h-2.5 rounded-full bg-sky-600" style={{ width: `${(Number(item[valueKey] || 0) / max) * 100}%` }} />
           </div>
         </div>
       ))}
@@ -229,171 +218,157 @@ export default function AnalyticsPage() {
       subtitle="Campaign performance, response rates, platform performance, import activity, AI usage, billing, and exportable reporting from live backend state."
       actions={
         <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => exportReport("csv").catch((err) => showToast({ tone: "error", title: "Export failed", description: err.message }))}
-            className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700"
-          >
-            <Download className="h-4 w-4" />
+          <ToolbarButton type="button" tone="secondary" onClick={() => exportReport("csv").catch((err) => showToast({ tone: "error", title: "Export failed", description: err.message }))} icon={Download}>
             Export CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => exportReport("json").catch((err) => showToast({ tone: "error", title: "Export failed", description: err.message }))}
-            className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700"
-          >
-            <Download className="h-4 w-4" />
+          </ToolbarButton>
+          <ToolbarButton type="button" tone="secondary" onClick={() => exportReport("json").catch((err) => showToast({ tone: "error", title: "Export failed", description: err.message }))} icon={Download}>
             Export JSON
-          </button>
-          <button
-            type="button"
-            onClick={() => loadAnalytics("refresh")}
-            disabled={refreshing}
-            className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white"
-          >
-            <RefreshCcw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-            Refresh
-          </button>
+          </ToolbarButton>
+          <ToolbarButton type="button" onClick={() => loadAnalytics("refresh")} disabled={refreshing} icon={RefreshCcw}>
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </ToolbarButton>
         </div>
       }
     >
-      {error ? <div className="mb-4 rounded-3xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{error}</div> : null}
+      {error ? <div className="mb-4 rounded-[1.6rem] border border-rose-200/80 bg-rose-50/95 p-4 text-rose-700">{error}</div> : null}
 
-      <div className="mb-6 grid gap-4 rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 xl:grid-cols-4">
-        <label className="grid gap-2">
-          <span className="text-sm font-semibold text-slate-700">Range</span>
-          <select className="rounded-2xl border border-slate-200 px-4 py-3" value={range} onChange={(event) => setRange(event.target.value)}>
-            {RANGE_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-          </select>
-        </label>
-        <label className="grid gap-2">
-          <span className="text-sm font-semibold text-slate-700">From</span>
-          <input type="date" className="rounded-2xl border border-slate-200 px-4 py-3" value={from} onChange={(event) => setFrom(event.target.value)} />
-        </label>
-        <label className="grid gap-2">
-          <span className="text-sm font-semibold text-slate-700">To</span>
-          <input type="date" className="rounded-2xl border border-slate-200 px-4 py-3" value={to} onChange={(event) => setTo(event.target.value)} />
-        </label>
-        <div className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
-          Generated {formatDate(data?.generated_at, "Pending")}<br />
-          Active filter {data?.filters.range || range}
+      <SurfaceCard className="mb-6 p-5">
+        <ShellSection
+          eyebrow="Reporting filters"
+          title="Slice campaign and revenue performance by timeframe"
+          description="Export filtered reports or leave the panel open while the dashboard refreshes from live backend analytics."
+        />
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <label className="grid gap-2">
+            <span className="text-sm font-semibold text-slate-700">Range</span>
+            <select className="rounded-[1.15rem] border border-slate-200/80 bg-white/90 px-4 py-3" value={range} onChange={(event) => setRange(event.target.value)}>
+              {RANGE_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-2">
+            <span className="text-sm font-semibold text-slate-700">From</span>
+            <input type="date" className="rounded-[1.15rem] border border-slate-200/80 bg-white/90 px-4 py-3" value={from} onChange={(event) => setFrom(event.target.value)} />
+          </label>
+          <label className="grid gap-2">
+            <span className="text-sm font-semibold text-slate-700">To</span>
+            <input type="date" className="rounded-[1.15rem] border border-slate-200/80 bg-white/90 px-4 py-3" value={to} onChange={(event) => setTo(event.target.value)} />
+          </label>
+          <div className="rounded-[1.15rem] border border-slate-200/70 bg-white/70 p-4 text-sm text-slate-600">
+            Generated {formatDate(data?.generated_at, "Pending")}<br />
+            Active filter {data?.filters.range || range}
+          </div>
         </div>
-      </div>
+      </SurfaceCard>
 
       {loading && !data ? (
         <PageSkeleton cards={5} />
       ) : data ? (
         hasReportData ? (
-        <div className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-            <MetricCard label="Campaigns" value={data.summary.campaigns} note={`${data.summary.activeCampaigns} active`} />
-            <MetricCard label="Leads" value={data.summary.leads} note={`${data.summary.replied} replied`} />
-            <MetricCard label="Response Rate" value={`${data.leadResponse.response_rate}%`} note={`${data.leadResponse.replied_leads}/${data.leadResponse.total_leads} leads replied`} />
-            <MetricCard label="Imports" value={data.importStats.total_imports} note={`${data.importStats.total_rows} rows processed`} />
-            <MetricCard label="AI Requests" value={data.aiUsage.total_requests} note={`${data.aiUsage.fallback_requests} fallback requests`} />
-          </div>
+          <div className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+              <MetricTile label="Campaigns" value={data.summary.campaigns} note={`${data.summary.activeCampaigns} active`} icon={BarChart3} />
+              <MetricTile label="Leads" value={data.summary.leads} note={`${data.summary.replied} replied`} accent="mint" />
+              <MetricTile label="Response rate" value={`${data.leadResponse.response_rate}%`} note={`${data.leadResponse.replied_leads}/${data.leadResponse.total_leads} leads replied`} accent="amber" />
+              <MetricTile label="Imports" value={data.importStats.total_imports} note={`${data.importStats.total_rows} rows processed`} accent="violet" />
+              <MetricTile label="AI requests" value={data.aiUsage.total_requests} note={`${data.aiUsage.fallback_requests} fallback requests`} icon={BrainCircuit} accent="slate" />
+            </div>
 
-          <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-            <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-black text-slate-900">Campaign Performance</h2>
-              <p className="mt-2 text-sm text-slate-600">Actions, failures, attached leads, and response rates are computed on the backend.</p>
-              <div className="mt-5 space-y-3">
-                {data.campaignPerformance.slice(0, 8).map((campaign) => (
-                  <div key={campaign.id} className="rounded-2xl bg-slate-50 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-semibold text-slate-900">{campaign.name}</p>
-                        <p className="mt-1 text-sm text-slate-600">
-                          {campaign.platform} • {campaign.status} • {campaign.total_actions} actions
-                        </p>
+            <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+              <SurfaceCard className="p-6">
+                <ShellSection eyebrow="Performance" title="Campaign performance" description="Actions, failures, attached leads, and response rates are computed on the backend." />
+                <div className="mt-5 space-y-3">
+                  {data.campaignPerformance.slice(0, 8).map((campaign) => (
+                    <div key={campaign.id} className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-slate-900">{campaign.name}</p>
+                          <p className="mt-1 text-sm text-slate-600">
+                            {campaign.platform} · {campaign.status} · {campaign.total_actions} actions
+                          </p>
+                        </div>
+                        <div className="text-right text-sm text-slate-600">
+                          <p>{campaign.successful_actions} successful</p>
+                          <p>{campaign.failed_actions} failed</p>
+                          <p>{campaign.response_rate}% response rate</p>
+                        </div>
                       </div>
-                      <div className="text-right text-sm text-slate-600">
-                        <p>{campaign.successful_actions} successful</p>
-                        <p>{campaign.failed_actions} failed</p>
-                        <p>{campaign.response_rate}% response rate</p>
+                      <div className="mt-3 h-2.5 rounded-full bg-slate-200">
+                        <div className="h-2.5 rounded-full bg-emerald-600" style={{ width: `${Math.min(100, campaign.response_rate || 2)}%` }} />
                       </div>
                     </div>
-                    <div className="mt-3 h-2.5 rounded-full bg-slate-200">
-                      <div className="h-2.5 rounded-full bg-emerald-500" style={{ width: `${Math.min(100, campaign.response_rate || 2)}%` }} />
+                  ))}
+                </div>
+              </SurfaceCard>
+
+              <SurfaceCard className="p-6">
+                <ShellSection eyebrow="Breakdown" title="Platform performance" description="Action counts and response rates by platform from live activity and lead state." />
+                <div className="mt-5">
+                  <HorizontalBars items={data.platformBreakdown as Array<Record<string, string | number>>} valueKey="actions" labelKey="platform" />
+                </div>
+              </SurfaceCard>
+            </div>
+
+            <div className="grid gap-6 xl:grid-cols-3">
+              <SurfaceCard className="p-6">
+                <ShellSection eyebrow="Reply health" title="Lead response" />
+                <div className="mt-5 space-y-3 text-sm text-slate-600">
+                  <div className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">Response rate: <span className="font-semibold text-slate-900">{data.leadResponse.response_rate}%</span></div>
+                  <div className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">Ignore rate: <span className="font-semibold text-slate-900">{data.leadResponse.ignore_rate}%</span></div>
+                  <div className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">Replied leads: <span className="font-semibold text-slate-900">{data.leadResponse.replied_leads}</span></div>
+                  <div className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">Ignored leads: <span className="font-semibold text-slate-900">{data.leadResponse.ignored_leads}</span></div>
+                </div>
+              </SurfaceCard>
+
+              <SurfaceCard className="p-6">
+                <ShellSection eyebrow="Data flow" title="Import stats" />
+                <div className="mt-5 space-y-3 text-sm text-slate-600">
+                  <div className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">Rows processed: <span className="font-semibold text-slate-900">{data.importStats.total_rows}</span></div>
+                  <div className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">Inserted: <span className="font-semibold text-slate-900">{data.importStats.inserted_rows}</span></div>
+                  <div className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">Updated: <span className="font-semibold text-slate-900">{data.importStats.updated_rows}</span></div>
+                  <div className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">Latest import: <span className="font-semibold text-slate-900">{formatDate(data.importStats.latest_import_at)}</span></div>
+                </div>
+              </SurfaceCard>
+
+              <SurfaceCard className="p-6">
+                <ShellSection eyebrow="Commercial" title="Billing stats" />
+                <div className="mt-5 space-y-3 text-sm text-slate-600">
+                  <div className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">Plan: <span className="font-semibold text-slate-900">{data.billingStats.plan_label || "None"}</span></div>
+                  <div className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">Status: <span className="font-semibold text-slate-900">{data.billingStats.status || "Unknown"}</span></div>
+                  <div className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">Revenue: <span className="font-semibold text-slate-900">{formatMoney(data.billingStats.recognized_revenue_minor, data.billingStats.currency)}</span></div>
+                  <div className="rounded-[1.4rem] border border-slate-200/70 bg-white/80 p-4">Invoices: <span className="font-semibold text-slate-900">{data.billingStats.invoice_count}</span></div>
+                </div>
+              </SurfaceCard>
+            </div>
+
+            <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+              <SurfaceCard className="p-6">
+                <ShellSection eyebrow="AI usage" title="Usage by feature" description="Suggestion safety, fallback behavior, and feature demand." />
+                <div className="mt-5">
+                  <HorizontalBars items={data.aiUsage.by_feature as Array<Record<string, string | number>>} valueKey="requests" labelKey="feature_key" />
+                </div>
+              </SurfaceCard>
+
+              <SurfaceCard className="p-6">
+                <ShellSection eyebrow="Timeline" title="Daily activity" description="Actions per day from filtered backend activity logs." actions={<Pill tone="dark">{data.analytics.dailyActivity.length} days</Pill>} />
+                <div className="mt-5 space-y-3">
+                  {(data.analytics.dailyActivity || []).slice(-14).map((item) => (
+                    <div key={item.day} className="rounded-[1.35rem] border border-slate-200/70 bg-white/80 p-4">
+                      <div className="flex items-center justify-between gap-3 text-sm">
+                        <span className="font-semibold text-slate-900">{item.day}</span>
+                        <span className="text-slate-600">{item.actions} actions</span>
+                      </div>
+                      <div className="mt-3 h-2.5 rounded-full bg-slate-200">
+                        <div className="h-2.5 rounded-full bg-sky-600" style={{ width: `${Math.min(100, item.actions || 2)}%` }} />
+                      </div>
+                      <p className="mt-2 text-xs text-slate-500">{item.failed} failed actions</p>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-black text-slate-900">Platform Performance</h2>
-              <p className="mt-2 text-sm text-slate-600">Action counts and response rates by platform from live activity and lead state.</p>
-              <div className="mt-5">
-                <HorizontalBars items={data.platformBreakdown as Array<Record<string, string | number>>} valueKey="actions" labelKey="platform" />
-              </div>
-            </section>
+                  ))}
+                </div>
+              </SurfaceCard>
+            </div>
           </div>
-
-          <div className="grid gap-6 xl:grid-cols-3">
-            <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-black text-slate-900">Lead Response</h2>
-              <div className="mt-5 space-y-3 text-sm text-slate-600">
-                <div className="rounded-2xl bg-slate-50 p-4">Response rate: <span className="font-semibold text-slate-900">{data.leadResponse.response_rate}%</span></div>
-                <div className="rounded-2xl bg-slate-50 p-4">Ignore rate: <span className="font-semibold text-slate-900">{data.leadResponse.ignore_rate}%</span></div>
-                <div className="rounded-2xl bg-slate-50 p-4">Replied leads: <span className="font-semibold text-slate-900">{data.leadResponse.replied_leads}</span></div>
-                <div className="rounded-2xl bg-slate-50 p-4">Ignored leads: <span className="font-semibold text-slate-900">{data.leadResponse.ignored_leads}</span></div>
-              </div>
-            </section>
-
-            <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-black text-slate-900">Import Stats</h2>
-              <div className="mt-5 space-y-3 text-sm text-slate-600">
-                <div className="rounded-2xl bg-slate-50 p-4">Rows processed: <span className="font-semibold text-slate-900">{data.importStats.total_rows}</span></div>
-                <div className="rounded-2xl bg-slate-50 p-4">Inserted: <span className="font-semibold text-slate-900">{data.importStats.inserted_rows}</span></div>
-                <div className="rounded-2xl bg-slate-50 p-4">Updated: <span className="font-semibold text-slate-900">{data.importStats.updated_rows}</span></div>
-                <div className="rounded-2xl bg-slate-50 p-4">Latest import: <span className="font-semibold text-slate-900">{formatDate(data.importStats.latest_import_at)}</span></div>
-              </div>
-            </section>
-
-            <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-black text-slate-900">Billing Stats</h2>
-              <div className="mt-5 space-y-3 text-sm text-slate-600">
-                <div className="rounded-2xl bg-slate-50 p-4">Plan: <span className="font-semibold text-slate-900">{data.billingStats.plan_label || "None"}</span></div>
-                <div className="rounded-2xl bg-slate-50 p-4">Status: <span className="font-semibold text-slate-900">{data.billingStats.status || "Unknown"}</span></div>
-                <div className="rounded-2xl bg-slate-50 p-4">Revenue: <span className="font-semibold text-slate-900">{formatMoney(data.billingStats.recognized_revenue_minor, data.billingStats.currency)}</span></div>
-                <div className="rounded-2xl bg-slate-50 p-4">Invoices: <span className="font-semibold text-slate-900">{data.billingStats.invoice_count}</span></div>
-              </div>
-            </section>
-          </div>
-
-          <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
-            <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-black text-slate-900">AI Usage by Feature</h2>
-              <div className="mt-5">
-                <HorizontalBars items={data.aiUsage.by_feature as Array<Record<string, string | number>>} valueKey="requests" labelKey="feature_key" tone="bg-violet-500" />
-              </div>
-            </section>
-
-            <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-black text-slate-900">Daily Activity</h2>
-              <p className="mt-2 text-sm text-slate-600">Actions per day from filtered backend activity logs.</p>
-              <div className="mt-5 space-y-3">
-                {(data.analytics.dailyActivity || []).slice(-14).map((item) => (
-                  <div key={item.day} className="rounded-2xl bg-slate-50 p-4">
-                    <div className="flex items-center justify-between gap-3 text-sm">
-                      <span className="font-semibold text-slate-900">{item.day}</span>
-                      <span className="text-slate-600">{item.actions} actions</span>
-                    </div>
-                    <div className="mt-3 h-2.5 rounded-full bg-slate-200">
-                      <div className="h-2.5 rounded-full bg-sky-500" style={{ width: `${Math.min(100, item.actions * 8)}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
-        </div>
         ) : (
-          <EmptyState
-            title="No analytics yet"
-            description="Import leads, run campaigns, or connect billing and AI features to populate live reporting."
-          />
+          <EmptyState title="No analytics yet" description="Run campaigns, imports, or billing flows to populate this workspace with live reporting." icon={Wallet} />
         )
       ) : null}
     </AppShell>

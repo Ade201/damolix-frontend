@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, CheckCircle2, Mail, MessageCircleMore, Quote, ShieldCheck, Smartphone, Star } from "lucide-react";
 import CountrySelect from "@/components/CountrySelect";
-import DialCodeSelect from "@/components/DialCodeSelect";
+import PhoneNumberField from "@/components/PhoneNumberField";
 import { apiUrl, fetchJson } from "@/lib/api";
 import { COUNTRY_OPTIONS, countryByCode, currencyForCountry, dialCodeForCountry } from "@/lib/geo";
 import { getStoredSession, persistSession, resolvePostAuthPath, type AuthSession } from "@/lib/auth";
@@ -113,6 +113,10 @@ function isValidEmail(value: string) {
   return /\S+@\S+\.\S+/.test(value);
 }
 
+function normalizePhoneNumber(value: string) {
+  return value.replace(/[^\d]/g, "");
+}
+
 function AuthPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -124,6 +128,7 @@ function AuthPageContent() {
   const [providerError, setProviderError] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState("");
   const [sendingCode, setSendingCode] = useState(false);
+  const [useSeparateBillingCountry, setUseSeparateBillingCountry] = useState(false);
   const [signupState, setSignupState] = useState({
     name: "",
     email: "",
@@ -262,7 +267,8 @@ function AuthPageContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...signupState,
-          currency_preference: currencyForCountry(signupState.billing_country),
+          billing_country: useSeparateBillingCountry ? signupState.billing_country : signupState.country,
+          currency_preference: currencyForCountry(useSeparateBillingCountry ? signupState.billing_country : signupState.country),
         }),
       });
 
@@ -461,12 +467,15 @@ function AuthPageContent() {
   }
 
   return (
-    <div data-auth-page className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(34,197,94,0.16),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(56,189,248,0.14),_transparent_28%),linear-gradient(180deg,_#f8fafc_0%,_#eaf2ff_100%)] px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
-      <div className="mx-auto grid max-w-7xl gap-6 lg:grid-cols-[1.02fr_0.98fr]">
-        <section className="rounded-[2.5rem] bg-[#06101d] p-6 text-white shadow-2xl sm:p-8 lg:p-10">
+    <div data-auth-page className="min-h-screen bg-[#f4f7fb] px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-10">
+      <div className="mx-auto grid max-w-7xl gap-4 lg:grid-cols-[1.02fr_0.98fr] lg:gap-6">
+        <section className="rounded-[2rem] border border-slate-200 bg-[#0f172a] p-5 text-white shadow-[0_28px_80px_rgba(15,23,42,0.18)] sm:rounded-[2.5rem] sm:p-8 lg:p-10">
           <Link href="/" className="inline-flex items-center gap-3 transition hover:opacity-90">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 shadow-lg shadow-cyan-500/20">
-              <MessageCircleMore className="h-5 w-5 text-white" />
+            {/* DAMOLIX LOGO SLOT */}
+            {/* RECOMMENDED SIZE: 128x128px square auth-page logo mark */}
+            {/* REPLACE WITH FINAL BRAND ASSET */}
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-950 shadow-sm">
+              <MessageCircleMore className="h-5 w-5 text-slate-950" />
             </div>
             <div>
               <p className="text-base font-black">Damolix</p>
@@ -486,7 +495,7 @@ function AuthPageContent() {
             {trustPanels.map((panel) => {
               const Icon = panel.icon;
               return (
-                <div key={panel.title} className="rounded-[1.75rem] border border-white/12 bg-white/[0.07] p-5 backdrop-blur">
+                <div key={panel.title} className="rounded-[1.75rem] border border-white/12 bg-white/[0.07] p-5">
                   <div className="flex items-start gap-4">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-cyan-200">
                       <Icon className="h-5 w-5" />
@@ -558,8 +567,8 @@ function AuthPageContent() {
           </div>
         </section>
 
-        <section className="rounded-[2.5rem] border border-slate-200/90 bg-white/94 p-5 shadow-xl backdrop-blur sm:p-8">
-          <div className="flex flex-wrap gap-2">
+        <section className="min-w-0 rounded-[2rem] border border-slate-200 bg-white p-4 shadow-xl sm:rounded-[2.5rem] sm:p-8">
+          <div className="flex flex-wrap gap-2 overflow-hidden">
             {modeOptions.map((option) => (
               <button
                 key={option.value}
@@ -597,37 +606,65 @@ function AuthPageContent() {
                 <span className="text-sm font-semibold text-slate-700">Email</span>
                 <input required type="email" className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Email" value={signupState.email} onChange={(event) => setSignupState({ ...signupState, email: event.target.value })} />
               </label>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-[1.1fr_0.9fr]">
                 <CountrySelect
-                  label="Country"
+                  label="Your country"
                   value={signupState.country}
                   onChange={(nextValue) =>
                     setSignupState((current) => ({
                       ...current,
                       country: nextValue,
-                      billing_country: current.billing_country || nextValue,
+                      billing_country: useSeparateBillingCountry ? current.billing_country : nextValue,
                       phone_country_code: dialCodeForCountry(nextValue),
                     }))
                   }
                 />
-                <CountrySelect
-                  label="Billing country"
-                  value={signupState.billing_country}
-                  onChange={(nextValue) => setSignupState({ ...signupState, billing_country: nextValue })}
-                  helperText="Billing currency updates automatically from the selected billing country."
-                />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
-                <DialCodeSelect
-                  label="Country code"
-                  value={signupState.phone_country_code}
-                  onChange={(nextValue) => setSignupState({ ...signupState, phone_country_code: nextValue })}
-                />
-                <label className="grid gap-2">
-                  <span className="text-sm font-semibold text-slate-700">Phone or WhatsApp number</span>
-                  <input className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Phone or WhatsApp number" value={signupState.phone} onChange={(event) => setSignupState({ ...signupState, phone: event.target.value })} />
+                <label className="flex items-start gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={useSeparateBillingCountry}
+                    onChange={(event) => {
+                      const nextValue = event.target.checked;
+                      setUseSeparateBillingCountry(nextValue);
+                      if (!nextValue) {
+                        setSignupState((current) => ({ ...current, billing_country: current.country }));
+                      }
+                    }}
+                  />
+                  <span>Use a different billing country</span>
                 </label>
+                {useSeparateBillingCountry ? (
+                  <CountrySelect
+                    label="Billing country"
+                    value={signupState.billing_country}
+                    onChange={(nextValue) => setSignupState({ ...signupState, billing_country: nextValue })}
+                    helperText="Billing currency updates automatically from the selected billing country."
+                  />
+                ) : null}
               </div>
+              <PhoneNumberField
+                label="Phone or WhatsApp number"
+                countryCode={signupState.country}
+                dialCode={signupState.phone_country_code}
+                phone={signupState.phone}
+                placeholder="Optional number for SMS or WhatsApp verification"
+                helperText="Choose a country code and enter the number in one combined control."
+                onCountryChange={({ dialCode, countryCode }) =>
+                  setSignupState((current) => ({
+                    ...current,
+                    phone_country_code: dialCode,
+                    country: countryCode,
+                    billing_country: useSeparateBillingCountry ? current.billing_country : countryCode,
+                  }))
+                }
+                onPhoneChange={(value) =>
+                  setSignupState((current) => ({
+                    ...current,
+                    phone: normalizePhoneNumber(value),
+                  }))
+                }
+              />
               <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
                 Billing currency for {selectedBillingCountry.label}: <span className="font-bold text-slate-900">{selectedBillingCountry.currency}</span>
               </div>
@@ -702,10 +739,18 @@ function AuthPageContent() {
                 ) : null}
               </div>
 
-              <label className="grid gap-2">
-                <span className="text-sm font-semibold text-slate-700">{verifyState.method === "email" ? "Email" : "Account email"}</span>
-                <input required={verifyState.method === "email"} type="email" className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Email" value={verifyState.email} onChange={(event) => setVerifyState({ ...verifyState, email: event.target.value })} />
-              </label>
+              {verifyState.method === "email" ? (
+                <label className="grid gap-2">
+                  <span className="text-sm font-semibold text-slate-700">Account email</span>
+                  <input required type="email" className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder="Email" value={verifyState.email} onChange={(event) => setVerifyState({ ...verifyState, email: event.target.value })} />
+                </label>
+              ) : (
+                pendingEmail || verifyState.email ? (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                    Verification will be applied to <span className="font-semibold text-slate-900">{verifyState.email || pendingEmail}</span>.
+                  </div>
+                ) : null
+              )}
 
               <button
                 type="button"
@@ -719,22 +764,27 @@ function AuthPageContent() {
 
               {verifyState.method === "email" ? null : (
                 <>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <CountrySelect
-                      label="Country"
-                      value={verifyState.country}
-                      onChange={(nextValue) => setVerifyState({ ...verifyState, country: nextValue, phone_country_code: dialCodeForCountry(nextValue) })}
-                    />
-                    <DialCodeSelect
-                      label="Country code"
-                      value={verifyState.phone_country_code}
-                      onChange={(nextValue) => setVerifyState({ ...verifyState, phone_country_code: nextValue })}
-                    />
-                  </div>
-                  <label className="grid gap-2">
-                    <span className="text-sm font-semibold text-slate-700">{verifyState.method === "sms" ? "SMS number" : "WhatsApp number"}</span>
-                    <input required className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400" placeholder={`${verifyState.method === "sms" ? "SMS" : "WhatsApp"} number`} value={verifyState.phone} onChange={(event) => setVerifyState({ ...verifyState, phone: event.target.value })} />
-                  </label>
+                  <PhoneNumberField
+                    label={verifyState.method === "sms" ? "SMS number" : "WhatsApp number"}
+                    countryCode={verifyState.country}
+                    dialCode={verifyState.phone_country_code}
+                    phone={verifyState.phone}
+                    placeholder={`${verifyState.method === "sms" ? "SMS" : "WhatsApp"} number`}
+                    helperText="The verification code will be sent to the number in this combined phone field."
+                    onCountryChange={({ dialCode, countryCode }) =>
+                      setVerifyState((current) => ({
+                        ...current,
+                        phone_country_code: dialCode,
+                        country: countryCode,
+                      }))
+                    }
+                    onPhoneChange={(value) =>
+                      setVerifyState((current) => ({
+                        ...current,
+                        phone: normalizePhoneNumber(value),
+                      }))
+                    }
+                  />
                   <p className="rounded-2xl bg-slate-50 px-4 py-3 text-sm leading-7 text-slate-700">
                     Selected country: <span className="font-semibold text-slate-900">{selectedVerifyCountry.label}</span>. {selectedVerifyProvider?.available ? "Enter the code you received for this channel." : selectedVerifyProvider?.reason}
                   </p>

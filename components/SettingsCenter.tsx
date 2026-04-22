@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Copy, Download, ExternalLink, KeyRound, RefreshCcw, ShieldCheck } from "lucide-react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { Download, ExternalLink, KeyRound, LogOut, RefreshCcw, ShieldCheck, Upload, UserCircle2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import { useToast } from "@/components/ToastProvider";
 import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { EmptyState, InlineLoading, PageSkeleton } from "@/components/ui/Feedback";
 import { fetchJson } from "@/lib/api";
 import {
+  clearStoredSession,
   getStoredSession,
   persistSession,
   type AuthSession,
@@ -42,18 +44,14 @@ type IntegrationStatus = {
   status: string;
   accountId: string | null;
   businessId: string | null;
-  tokenPreview: string | null;
   webhookVerified: boolean;
   lastWebhookAt: string | null;
   lastSuccessfulSyncAt: string | null;
-  callbackUrl: string | null;
-  verifyTokenPreview: string | null;
   troubleshooting: string[];
 };
 type ApiKeyRecord = {
   id: number | string;
   label: string;
-  key_preview: string;
   status: string;
   last_used_at: string | null;
   created_at: string;
@@ -116,6 +114,35 @@ const TIMEZONE_OPTIONS = [
   "Asia/Singapore",
 ];
 
+function getIntegrationStateModel(integration: IntegrationStatus) {
+  if (integration.connected) {
+    return {
+      label: "Connected",
+      note: integration.webhookVerified
+        ? "Damolix has a confirmed live connection for this integration."
+        : "Connected, but webhook confirmation is still missing.",
+      badge: integration.webhookVerified ? "Webhook active" : "Webhook not configured",
+      badgeTone: integration.webhookVerified ? "success" : "warning",
+    };
+  }
+
+  if (!integration.ready) {
+    return {
+      label: "Requires setup",
+      note: "Provider credentials or app setup are still missing.",
+      badge: "Requires setup",
+      badgeTone: "muted",
+    };
+  }
+
+  return {
+    label: "Not connected",
+    note: "This workspace has not linked the provider yet.",
+    badge: "Not connected",
+    badgeTone: "muted",
+  };
+}
+
 function formatMoney(amountMinor: number, currency: string) {
   return new Intl.NumberFormat(undefined, {
     style: "currency",
@@ -129,13 +156,8 @@ function formatDate(value: string | null | undefined, empty = "Not available") {
   return new Date(value).toLocaleString();
 }
 
-function copyText(value: string) {
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(value).catch(() => {});
-  }
-}
-
 export default function SettingsCenter() {
+  const router = useRouter();
   const platforms = useMemo(() => listPlatforms(), []);
   const { showToast } = useToast();
   const [message, setMessage] = useState<string | null>(null);
@@ -182,11 +204,11 @@ export default function SettingsCenter() {
     },
   });
   const [apiKeyLabel, setApiKeyLabel] = useState("Production API key");
-  const [latestRawKey, setLatestRawKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<ConfirmationState>(null);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
   function notify(messageText: string, tone: "success" | "error" = "success") {
     setMessage(messageText);
@@ -461,14 +483,13 @@ export default function SettingsCenter() {
 
   async function createApiKey(event: FormEvent) {
     event.preventDefault();
-    const payload = await fetchJson<{ apiKey: ApiKeyRecord; rawKey: string; message?: string }>("/settings/api-keys", {
+    const payload = await fetchJson<{ apiKey: ApiKeyRecord; message?: string }>("/settings/api-keys", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ label: apiKeyLabel }),
     });
-    setLatestRawKey(payload.rawKey);
     setApiKeyLabel("Production API key");
-    notify(payload.message || "API key created.");
+    notify(payload.message || "API key created. Secret material remains hidden in the UI.");
     await loadSettings();
   }
 
@@ -488,6 +509,41 @@ export default function SettingsCenter() {
     anchor.click();
     window.URL.revokeObjectURL(objectUrl);
     notify("Workspace export downloaded.");
+  }
+
+  async function logout() {
+    try {
+      await fetchJson("/auth/logout", { method: "POST" });
+    } catch {}
+    clearStoredSession();
+    router.replace("/auth");
+  }
+
+  async function handleAvatarUpload(file: File | null) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      notify("Choose an image file for the profile avatar.", "error");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      notify("Profile images must be 2MB or smaller.", "error");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      setProfileForm((current) => ({ ...current, avatar_url: result }));
+      notify("Profile image ready to save.");
+    };
+    reader.onerror = () => notify("Profile image upload failed.", "error");
+    reader.readAsDataURL(file);
+  }
+
+  async function disconnectConnectedAccount(platform: string) {
+    await fetchJson(`/settings/accounts/${platform}/disconnect`, { method: "POST" });
+    notify(`${platform} disconnected.`);
+    await loadPage();
   }
 
   const currentRole = workspaceState?.currentWorkspace?.workspace?.role || "viewer";
@@ -522,34 +578,14 @@ export default function SettingsCenter() {
     >
       {message ? <div className="mb-4 rounded-3xl border border-sky-200 bg-sky-50 p-4 text-sky-700">{message}</div> : null}
 
-      {latestRawKey ? (
-        <div className="mb-6 rounded-[1.75rem] border border-emerald-200 bg-emerald-50 p-5 text-emerald-800">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.18em]">API key created</p>
-              <p className="mt-2 font-mono text-sm">{latestRawKey}</p>
-              <p className="mt-2 text-sm">This raw key is only shown once. Copy it before leaving this page.</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => copyText(latestRawKey)}
-              className="inline-flex items-center gap-2 rounded-2xl border border-emerald-300 px-4 py-3 text-sm font-semibold text-emerald-700"
-            >
-              <Copy className="h-4 w-4" />
-              Copy key
-            </button>
-          </div>
-        </div>
-      ) : null}
-
       <div className="grid gap-6 xl:grid-cols-[1.08fr_0.92fr]">
         <section className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {settingsOverview?.connectedAccounts.map((account) => (
               <div key={account.platform} className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm">
                 <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">{account.label}</p>
-                <p className={`mt-3 text-2xl font-black ${account.connected ? "text-emerald-600" : "text-slate-900"}`}>{account.status}</p>
-                <p className="mt-2 text-sm text-slate-500">{account.connected ? "Live account connected" : "Connection required"}</p>
+                <p className={`mt-3 text-2xl font-black ${account.connected ? "text-emerald-600" : "text-slate-900"}`}>{account.connected ? "Connected" : "Requires setup"}</p>
+                <p className="mt-2 text-sm text-slate-500">{account.connected ? "Backend confirmed a live provider connection." : account.status || "No live account has been connected yet."}</p>
               </div>
             ))}
           </div>
@@ -557,17 +593,60 @@ export default function SettingsCenter() {
           <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h2 className="text-xl font-black text-slate-900">Profile</h2>
-                <p className="mt-2 text-sm text-slate-600">Update your Damolix identity, language, and regional defaults.</p>
+                <h2 className="text-xl font-black text-slate-900">Profile & account</h2>
+                <p className="mt-2 text-sm text-slate-600">Edit your identity, language, regional defaults, and account actions from one clear place.</p>
               </div>
-              <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                Active workspace: {workspaceState?.currentWorkspace?.workspace?.name || "None"}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-950 shadow-sm">
+                    {profileForm.avatar_url ? (
+                      // DAMOLIX LOGO SLOT
+                      // RECOMMENDED SIZE: 160x160px square avatar or workspace logo
+                      // REPLACE WITH FINAL BRAND ASSET
+                      <img src={profileForm.avatar_url} alt={`${profileForm.name || "Damolix"} avatar`} className="h-full w-full rounded-2xl object-cover" />
+                    ) : (
+                      <UserCircle2 className="h-5 w-5" />
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-900">{profileForm.name || "Damolix user"}</p>
+                    <p>Active workspace: {workspaceState?.currentWorkspace?.workspace?.name || "None"}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => logout()}
+                  className="inline-flex items-center gap-2 rounded-2xl border border-rose-300 px-4 py-3 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Logout
+                </button>
               </div>
             </div>
             <form className="mt-6 grid gap-4 md:grid-cols-2" onSubmit={(event) => saveProfile(event).catch((error) => setMessage(error.message))}>
               <input className="rounded-2xl border border-slate-200 px-4 py-3" placeholder="Full name" value={profileForm.name} onChange={(event) => setProfileForm({ ...profileForm, name: event.target.value })} />
               <input className="rounded-2xl border border-slate-200 px-4 py-3" placeholder="Phone" value={profileForm.phone} onChange={(event) => setProfileForm({ ...profileForm, phone: event.target.value })} />
-              <input className="rounded-2xl border border-slate-200 px-4 py-3 md:col-span-2" placeholder="Avatar URL" value={profileForm.avatar_url} onChange={(event) => setProfileForm({ ...profileForm, avatar_url: event.target.value })} />
+              <div className="grid gap-3 md:col-span-2">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  className="hidden"
+                  onChange={(event) => handleAvatarUpload(event.target.files?.[0] || null)}
+                />
+                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:border-slate-400"
+                  >
+                    <Upload className="h-4 w-4" />
+                    Upload profile image
+                  </button>
+                  <p className="text-sm text-slate-600">PNG, JPG, WEBP, or SVG up to 2MB. Save profile after selecting the image.</p>
+                </div>
+                <input className="rounded-2xl border border-slate-200 px-4 py-3" placeholder="Avatar or logo URL" value={profileForm.avatar_url} onChange={(event) => setProfileForm({ ...profileForm, avatar_url: event.target.value })} />
+              </div>
               <select className="rounded-2xl border border-slate-200 px-4 py-3" value={profileForm.language} onChange={(event) => setProfileForm({ ...profileForm, language: event.target.value })}>
                 {LANGUAGE_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
               </select>
@@ -701,12 +780,12 @@ export default function SettingsCenter() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h2 className="text-xl font-black text-slate-900">Billing</h2>
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="mt-2 text-sm text-slate-700">
                   {billing ? `${billing.plan_label} • ${billing.status} • ${formatMoney(billing.amount_minor, billing.currency)}` : "Billing is not configured yet."}
                 </p>
               </div>
               {usage && billing ? (
-                <div className="grid gap-2 text-right text-xs text-slate-500">
+                <div className="grid gap-2 text-right text-xs font-medium text-slate-600">
                   <p>Campaigns {usage.campaigns}/{billing.limits.campaigns}</p>
                   <p>Leads {usage.leads}/{billing.limits.leads}</p>
                   <p>Members {usage.members}/{billing.limits.members}</p>
@@ -714,89 +793,19 @@ export default function SettingsCenter() {
                 </div>
               ) : null}
             </div>
-
-            {canManageBilling ? (
-              <div className="mt-6 grid gap-6 lg:grid-cols-2">
-                <form className="grid gap-3" onSubmit={(event) => saveCurrency(event).catch((error) => setMessage(error.message))}>
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">Currency</h3>
-                  <select className="rounded-2xl border border-slate-200 px-4 py-3" value={currencyForm} onChange={(event) => setCurrencyForm(event.target.value)}>
-                    {CURRENCY_OPTIONS.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
-                  </select>
-                  <button className="rounded-2xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700">Save currency</button>
-                </form>
-
-                <form className="grid gap-3" onSubmit={(event) => updatePlan(event).catch((error) => setMessage(error.message))}>
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">Plan</h3>
-                  <select className="rounded-2xl border border-slate-200 px-4 py-3" value={planForm.plan_code} onChange={(event) => setPlanForm({ ...planForm, plan_code: event.target.value })}>
-                    {PLAN_OPTIONS.map((plan) => <option key={plan.value} value={plan.value}>{plan.label}</option>)}
-                  </select>
-                  <select className="rounded-2xl border border-slate-200 px-4 py-3" value={planForm.billing_cycle} onChange={(event) => setPlanForm({ ...planForm, billing_cycle: event.target.value })}>
-                    <option value="monthly">Monthly</option>
-                    <option value="yearly">Yearly</option>
-                  </select>
-                  <button className="rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white">Upgrade / change plan</button>
-                </form>
+            <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-center">
+              <div className="rounded-2xl bg-slate-50 p-4">
+                <p className="text-sm font-semibold text-slate-950">Billing is now managed on the dedicated billing page.</p>
+                <p className="mt-2 text-sm leading-7 text-slate-700">
+                  Use the billing page to review the current plan, billing currency, renewal date, invoices, Stripe checkout, and billing portal actions without mixing those controls into general settings.
+                </p>
               </div>
-            ) : (
-              <p className="mt-4 text-sm text-slate-500">Your role does not allow billing changes.</p>
-            )}
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              {canManageBilling ? (
-                <>
-                  {billing?.provider === "stripe" ? (
-                    <button type="button" onClick={() => openBillingPortal().catch((error) => handleError(error, "Billing portal failed to open."))} className="rounded-2xl border border-sky-300 px-4 py-3 text-sm font-semibold text-sky-700">
-                      Manage card in Stripe
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setConfirmation({
-                        title: "Cancel plan at period end?",
-                        description: "Damolix will keep the workspace active until the current billing period ends.",
-                        actionLabel: "Schedule cancellation",
-                        onConfirm: async () => {
-                          setBusyAction("cancel-period");
-                          try {
-                            await cancelPlan(false);
-                          } finally {
-                            setBusyAction(null);
-                          }
-                        },
-                      })
-                    }
-                    className="rounded-2xl border border-amber-300 px-4 py-3 text-sm font-semibold text-amber-700"
-                  >
-                    Cancel at period end
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setConfirmation({
-                        title: "Cancel plan immediately?",
-                        description: "This stops the paid subscription right away and can interrupt billing-backed features for the workspace.",
-                        actionLabel: "Cancel immediately",
-                        tone: "danger",
-                        onConfirm: async () => {
-                          setBusyAction("cancel-now");
-                          try {
-                            await cancelPlan(true);
-                          } finally {
-                            setBusyAction(null);
-                          }
-                        },
-                      })
-                    }
-                    className="rounded-2xl border border-rose-300 px-4 py-3 text-sm font-semibold text-rose-700"
-                  >
-                    {busyAction === "cancel-now" ? "Canceling…" : "Cancel now"}
-                  </button>
-                  <button type="button" onClick={() => resumePlan().catch((error) => handleError(error, "Plan resume failed."))} className="rounded-2xl border border-emerald-300 px-4 py-3 text-sm font-semibold text-emerald-700">
-                    Resume
-                  </button>
-                </>
-              ) : null}
+              <div className="flex flex-wrap gap-3">
+                <Link href="/settings/billing" className="rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white">
+                  Open billing
+                </Link>
+                {!canManageBilling ? <span className="rounded-2xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-600">Billing changes require owner or admin access</span> : null}
+              </div>
             </div>
           </div>
         </section>
@@ -808,13 +817,29 @@ export default function SettingsCenter() {
               {settingsOverview?.connectedAccounts.length ? settingsOverview.connectedAccounts.map((account) => (
                 <div key={account.platform} className="rounded-2xl bg-slate-50 p-4">
                   <p className="font-semibold text-slate-900">{account.label}</p>
-                  <p className="mt-1 text-sm text-slate-600">{account.status}</p>
-                  {account.actionUrl ? (
-                    <a href={account.actionUrl} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-sky-700">
-                      Open provider
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  ) : null}
+                  <p className="mt-1 text-sm text-slate-700">{account.connected ? "Connected and ready." : account.actionUrl ? "Not connected yet." : "Requires provider setup."}</p>
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    {!account.connected ? (
+                      account.actionUrl ? (
+                        <a href={account.actionUrl} className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:border-slate-400">
+                          Connect
+                          <ExternalLink className="h-4 w-4" />
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-center rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-500">
+                          Requires provider setup
+                        </span>
+                      )
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => disconnectConnectedAccount(account.platform).catch((error) => handleError(error, "Account disconnect failed."))}
+                        className="inline-flex items-center gap-2 rounded-2xl border border-rose-300 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
+                      >
+                        Disconnect
+                      </button>
+                    )}
+                  </div>
                 </div>
               )) : <EmptyState title="No connected accounts" description="Connect channels and providers to unlock live delivery, webhooks, and sync workflows." />}
             </div>
@@ -834,18 +859,31 @@ export default function SettingsCenter() {
             <div className="mt-5 space-y-3">
               {settingsOverview?.integrations.map((integration) => (
                 <div key={integration.platform} className="rounded-2xl bg-slate-50 p-4">
+                  {(() => {
+                    const stateModel = getIntegrationStateModel(integration);
+                    return (
+                      <>
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold text-slate-900">{integration.label}</p>
-                      <p className="mt-1 text-sm text-slate-600">{integration.status}</p>
+                      <p className="mt-1 text-sm text-slate-700">{stateModel.note}</p>
                     </div>
-                    <div className={`rounded-full px-3 py-1 text-xs font-semibold ${integration.webhookVerified ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
-                      {integration.webhookVerified ? "Verified" : "Pending"}
+                    <div className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      stateModel.badgeTone === "success"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : stateModel.badgeTone === "warning"
+                          ? "bg-amber-100 text-amber-700"
+                          : "bg-slate-200 text-slate-700"
+                    }`}>
+                      {stateModel.badge}
                     </div>
                   </div>
-                  <p className="mt-3 text-sm text-slate-600">
-                    Account {integration.accountId || "missing"} • Last sync {formatDate(integration.lastSuccessfulSyncAt, "never")}
+                  <p className="mt-3 text-sm text-slate-700">
+                    Status {stateModel.label} • Last sync {formatDate(integration.lastSuccessfulSyncAt, "never")}
                   </p>
+                      </>
+                    );
+                  })()}
                 </div>
               )) || <EmptyState title="No integration data" description="Integration health will appear here after the backend reports connection status and webhook checks." />}
             </div>
@@ -869,10 +907,11 @@ export default function SettingsCenter() {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold text-slate-900">{item.label}</p>
-                      <p className="mt-1 font-mono text-sm text-slate-600">{item.key_preview}</p>
+                      <p className="mt-1 text-sm text-slate-600">Secret value hidden. Use rotation and revocation controls from this workspace instead of exposing token material in the UI.</p>
                       <p className="mt-1 text-xs uppercase tracking-[0.18em] text-slate-500">
                         {item.status} • Created {formatDate(item.created_at)}
                       </p>
+                      <p className="mt-1 text-xs text-slate-500">Last used {formatDate(item.last_used_at, "Never used")}</p>
                     </div>
                     {item.status !== "revoked" ? (
                       <button

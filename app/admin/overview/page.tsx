@@ -5,6 +5,7 @@ import { RefreshCcw } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { useToast } from "@/components/ToastProvider";
 import { EmptyState, PageSkeleton } from "@/components/ui/Feedback";
+import { MetricTile, ShellSection, SurfaceCard, TableShell, ToolbarButton } from "@/components/ui/DamolixPrimitives";
 import { fetchJson } from "@/lib/api";
 
 type AdminOverviewPayload = {
@@ -61,16 +62,6 @@ type AdminOverviewPayload = {
   }>;
 };
 
-function StatCard({ label, value, note }: { label: string; value: string | number; note?: string }) {
-  return (
-    <div className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">{label}</p>
-      <p className="mt-3 text-3xl font-black text-slate-950">{value}</p>
-      {note ? <p className="mt-2 text-sm text-slate-600">{note}</p> : null}
-    </div>
-  );
-}
-
 export default function AdminOverviewPage() {
   const { showToast } = useToast();
   const [data, setData] = useState<AdminOverviewPayload | null>(null);
@@ -102,136 +93,134 @@ export default function AdminOverviewPage() {
   return (
     <AppShell
       title="Admin Overview"
-      subtitle="Business visibility for signups, active users, tracked visits, workspace totals, and live platform usage."
+      subtitle="A platform control center for signups, active usage, workspaces, plans, onboarding completion, country distribution, and billing visibility."
       actions={(
-        <button
-          type="button"
-          onClick={() => load("refresh")}
-          disabled={refreshing}
-          className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
-        >
-          <RefreshCcw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+        <ToolbarButton type="button" onClick={() => load("refresh")} disabled={refreshing} icon={RefreshCcw}>
           {refreshing ? "Refreshing…" : "Refresh"}
-        </button>
+        </ToolbarButton>
       )}
     >
-      {error ? <div className="mb-6 rounded-3xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{error}</div> : null}
+      {error ? <div className="rounded-[1.5rem] border border-rose-200 bg-rose-50/90 p-4 text-rose-700">{error}</div> : null}
+
       {loading && !data ? (
         <PageSkeleton cards={6} />
       ) : data ? (
         <div className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Total Users" value={data.summary.total_users} />
-            <StatCard label="Active Users" value={data.summary.total_active_users} note="Successful logins in the last 30 days" />
-            <StatCard label="Total Signups" value={data.summary.total_signups} note={`${data.summary.signups_last_30_days} new in 30 days`} />
-            <StatCard label="Tracked Visits" value={data.summary.total_visit_events} note={data.summary.visits_tracked ? "Visit tracking currently reflects auth/login events." : "Visits are not tracked yet."} />
+            <MetricTile label="Total users" value={data.summary.total_users} accent="slate" />
+            <MetricTile label="Active users" value={data.summary.total_active_users} note="Successful logins in the last 30 days" accent="sky" />
+            <MetricTile label="Total signups" value={data.summary.total_signups} note={`${data.summary.signups_last_30_days} new in 30 days`} accent="mint" />
+            <MetricTile label="Tracked visits" value={data.summary.total_visit_events} note={data.summary.visits_tracked ? "Auth and login events currently tracked." : "Visits are not tracked yet."} accent="amber" />
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Workspaces" value={data.summary.total_workspaces} />
-            <StatCard label="Subscriptions" value={data.summary.total_subscriptions} note={`${data.summary.active_subscriptions} active or trialing`} />
-            <StatCard label="Support Submissions" value={data.summary.total_support_submissions} />
-            <StatCard label="Today Actions" value={data.usage.todayActions} />
+            <MetricTile label="Workspaces" value={data.summary.total_workspaces} accent="violet" />
+            <MetricTile label="Subscriptions" value={data.summary.total_subscriptions} note={`${data.summary.active_subscriptions} active or trialing`} accent="slate" />
+            <MetricTile label="Support submissions" value={data.summary.total_support_submissions} accent="amber" />
+            <MetricTile label="Today actions" value={data.usage.todayActions} accent="sky" />
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Campaigns" value={data.summary.total_campaigns} />
-            <StatCard label="Leads" value={data.summary.total_leads} />
-            <StatCard label="Email Verified" value={data.verification.email_verified} />
-            <StatCard label="Onboarding Complete" value={data.verification.onboarding_completed} note={`${data.verification.phone_verified} phone verified`} />
+            <MetricTile label="Campaigns" value={data.summary.total_campaigns} accent="slate" />
+            <MetricTile label="Leads" value={data.summary.total_leads} accent="sky" />
+            <MetricTile label="Email verified" value={data.verification.email_verified} accent="mint" />
+            <MetricTile label="Onboarding complete" value={data.verification.onboarding_completed} note={`${data.verification.phone_verified} phone verified`} accent="amber" />
           </div>
 
-          <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-black text-slate-900">Platform Stats</h2>
-            <p className="mt-2 text-sm text-slate-600">Live platform and outreach performance pulled from the backend analytics layer.</p>
+          <SurfaceCard>
+            <ShellSection
+              eyebrow="Platform operations"
+              title="Platform stats"
+              description="Live commercial and workflow performance pulled from the backend analytics layer."
+            />
             <div className="mt-5 grid gap-4 lg:grid-cols-2">
               {data.platformBreakdown.length ? data.platformBreakdown.map((item) => (
-                <div key={item.platform} className="rounded-2xl bg-slate-50 p-4">
+                <div key={item.platform} className="rounded-[1.5rem] border border-slate-200/80 bg-slate-50/84 p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm font-semibold capitalize text-slate-900">{item.platform}</p>
-                    <p className="text-sm text-slate-600">{item.actions} actions</p>
+                    <p className="text-base font-bold tracking-tight capitalize text-slate-950">{item.platform}</p>
+                    <p className="text-sm font-semibold text-slate-600">{item.actions} actions</p>
                   </div>
-                  <div className="mt-3 grid gap-1 text-sm text-slate-700">
-                    <p>Successful: {item.successful_actions}</p>
-                    <p>Failed: {item.failed_actions}</p>
-                    <p>Campaigns: {item.campaigns}</p>
-                    <p>Response rate: {item.response_rate}%</p>
+                  <div className="mt-4 grid gap-2 text-sm text-slate-600">
+                    <p>Successful: <span className="font-semibold text-slate-950">{item.successful_actions}</span></p>
+                    <p>Failed: <span className="font-semibold text-slate-950">{item.failed_actions}</span></p>
+                    <p>Campaigns: <span className="font-semibold text-slate-950">{item.campaigns}</span></p>
+                    <p>Response rate: <span className="font-semibold text-slate-950">{item.response_rate}%</span></p>
                   </div>
                 </div>
               )) : (
                 <EmptyState title="No platform activity yet" description="Platform metrics appear here after campaigns, leads, and actions are recorded." />
               )}
             </div>
-          </section>
+          </SurfaceCard>
 
-          <section className="grid gap-6 xl:grid-cols-3">
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-black text-slate-900">Country Distribution</h2>
+          <div className="grid gap-6 xl:grid-cols-3">
+            <SurfaceCard tone="spotlight">
+              <h2 className="text-xl font-black text-slate-900">Country distribution</h2>
               <div className="mt-5 space-y-3">
                 {data.countryDistribution.map((item) => (
-                  <div key={item.label} className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm">
+                  <div key={item.label} className="flex items-center justify-between rounded-[1.3rem] bg-white/88 px-4 py-3 text-sm">
                     <span className="font-semibold text-slate-900">{item.label}</span>
                     <span className="text-slate-600">{item.count}</span>
                   </div>
                 ))}
               </div>
-            </div>
+            </SurfaceCard>
 
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-black text-slate-900">Billing Distribution</h2>
+            <SurfaceCard tone="spotlight">
+              <h2 className="text-xl font-black text-slate-900">Billing country / currency</h2>
               <div className="mt-5 space-y-3">
                 {data.billingDistribution.map((item) => (
-                  <div key={item.label} className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm">
+                  <div key={item.label} className="flex items-center justify-between rounded-[1.3rem] bg-white/88 px-4 py-3 text-sm">
                     <span className="font-semibold text-slate-900">{item.label}</span>
                     <span className="text-slate-600">{item.count}</span>
                   </div>
                 ))}
               </div>
-            </div>
+            </SurfaceCard>
 
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-black text-slate-900">Plans And Trials</h2>
+            <SurfaceCard tone="spotlight">
+              <h2 className="text-xl font-black text-slate-900">Plans and trials</h2>
               <div className="mt-5 space-y-3">
                 {data.plans.map((item) => (
-                  <div key={item.label} className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm">
+                  <div key={item.label} className="flex items-center justify-between rounded-[1.3rem] bg-white/88 px-4 py-3 text-sm">
                     <span className="font-semibold text-slate-900">{item.label}</span>
                     <span className="text-slate-600">{item.count}</span>
                   </div>
                 ))}
               </div>
-            </div>
-          </section>
+            </SurfaceCard>
+          </div>
 
-          <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-black text-slate-900">Recent Signups</h2>
-            <div className="mt-5 overflow-x-auto">
-              <table className="min-w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200">
-                    <th className="px-3 py-3">User</th>
-                    <th className="px-3 py-3">Country</th>
-                    <th className="px-3 py-3">Billing</th>
-                    <th className="px-3 py-3">Auth</th>
-                    <th className="px-3 py-3">Created</th>
+          <TableShell
+            title="Recent signups"
+            description="New users with country, billing, currency, and auth-provider visibility for support and commercial review."
+          >
+            <table className="min-w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200/80">
+                  <th className="px-4 py-3">User</th>
+                  <th className="px-4 py-3">Country</th>
+                  <th className="px-4 py-3">Billing</th>
+                  <th className="px-4 py-3">Auth</th>
+                  <th className="px-4 py-3">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.recentSignups.map((item) => (
+                  <tr key={item.id} className="border-b border-slate-100/80 align-top">
+                    <td className="px-4 py-4">
+                      <p className="font-semibold text-slate-950">{item.name}</p>
+                      <p className="text-slate-600">{item.email || "No email"}</p>
+                    </td>
+                    <td className="px-4 py-4">{item.country || "Not set"}</td>
+                    <td className="px-4 py-4">{item.billing_country || "Not set"} / {item.currency_preference || "N/A"}</td>
+                    <td className="px-4 py-4 capitalize">{item.auth_provider}</td>
+                    <td className="px-4 py-4">{new Date(item.created_at).toLocaleString()}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {data.recentSignups.map((item) => (
-                    <tr key={item.id} className="border-b border-slate-100">
-                      <td className="px-3 py-3">
-                        <p className="font-semibold text-slate-900">{item.name}</p>
-                        <p className="text-slate-600">{item.email || "No email"}</p>
-                      </td>
-                      <td className="px-3 py-3">{item.country || "Not set"}</td>
-                      <td className="px-3 py-3">{item.billing_country || "Not set"} / {item.currency_preference || "N/A"}</td>
-                      <td className="px-3 py-3 capitalize">{item.auth_provider}</td>
-                      <td className="px-3 py-3">{new Date(item.created_at).toLocaleString()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                ))}
+              </tbody>
+            </table>
+          </TableShell>
         </div>
       ) : null}
     </AppShell>

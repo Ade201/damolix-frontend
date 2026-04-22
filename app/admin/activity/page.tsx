@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { RefreshCcw, ShieldAlert } from "lucide-react";
+import { AlertTriangle, RefreshCcw, ShieldAlert, ShieldCheck } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { useToast } from "@/components/ToastProvider";
 import { EmptyState, PageSkeleton } from "@/components/ui/Feedback";
+import { MetricTile, Pill, ShellSection, SurfaceCard, ToolbarButton } from "@/components/ui/DamolixPrimitives";
 import { fetchJson } from "@/lib/api";
 
 type AdminSummary = {
@@ -33,7 +34,6 @@ type AdminItem = {
   actor_name: string | null;
   actor_email: string | null;
   subject_email?: string | null;
-  metadata?: Record<string, unknown>;
 };
 
 type Payload = {
@@ -51,13 +51,10 @@ function formatDate(value: string) {
   return new Date(value).toLocaleString();
 }
 
-function SummaryCard({ label, value, tone }: { label: string; value: number; tone?: string }) {
-  return (
-    <div className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">{label}</p>
-      <p className={`mt-3 text-3xl font-black ${tone || "text-slate-950"}`}>{value}</p>
-    </div>
-  );
+function severityTone(severity: string) {
+  if (severity === "high") return "danger" as const;
+  if (severity === "medium") return "warning" as const;
+  return "success" as const;
 }
 
 export default function AdminActivityPage() {
@@ -104,71 +101,73 @@ export default function AdminActivityPage() {
     <AppShell
       title="Admin Activity"
       subtitle="Trace login history, invites, billing events, imports, deletions, settings changes, and suspicious activity from the live backend."
-      actions={(
-        <button
-          type="button"
-          onClick={() => load("refresh")}
-          disabled={refreshing}
-          className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <RefreshCcw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-          {refreshing ? "Refreshing…" : "Refresh"}
-        </button>
-      )}
+      actions={<ToolbarButton type="button" onClick={() => load("refresh")} disabled={refreshing} icon={RefreshCcw}>{refreshing ? "Refreshing..." : "Refresh"}</ToolbarButton>}
     >
-      {error ? <div className="mb-6 rounded-3xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{error}</div> : null}
+      {error ? <div className="mb-6 rounded-[1.6rem] border border-rose-200/80 bg-rose-50/95 p-4 text-rose-700">{error}</div> : null}
 
-      <div className="mb-6 grid gap-4 rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 xl:grid-cols-4">
-        <label className="grid gap-2">
-          <span className="text-sm font-semibold text-slate-700">Category</span>
-          <select className="rounded-2xl border border-slate-200 px-4 py-3" value={category} onChange={(event) => setCategory(event.target.value)}>
-            {CATEGORY_OPTIONS.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
-        </label>
-        <label className="grid gap-2">
-          <span className="text-sm font-semibold text-slate-700">Status</span>
-          <select className="rounded-2xl border border-slate-200 px-4 py-3" value={status} onChange={(event) => setStatus(event.target.value)}>
-            {STATUS_OPTIONS.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
-        </label>
-        <label className="grid gap-2 sm:col-span-2">
-          <span className="text-sm font-semibold text-slate-700">Search</span>
-          <input className="rounded-2xl border border-slate-200 px-4 py-3" placeholder="Search note, actor, email, or action…" value={query} onChange={(event) => setQuery(event.target.value)} />
-        </label>
-      </div>
+      <SurfaceCard className="mb-6 p-5">
+        <ShellSection
+          eyebrow="Admin filters"
+          title="Investigate platform actions with precise cuts"
+          description="Filter the audit stream by category, status, and free text without leaving the control center."
+        />
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <label className="grid gap-2">
+            <span className="text-sm font-semibold text-slate-700">Category</span>
+            <select className="rounded-[1.15rem] border border-slate-200/80 bg-white/90 px-4 py-3" value={category} onChange={(event) => setCategory(event.target.value)}>
+              {CATEGORY_OPTIONS.map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-2">
+            <span className="text-sm font-semibold text-slate-700">Status</span>
+            <select className="rounded-[1.15rem] border border-slate-200/80 bg-white/90 px-4 py-3" value={status} onChange={(event) => setStatus(event.target.value)}>
+              {STATUS_OPTIONS.map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-2 sm:col-span-2">
+            <span className="text-sm font-semibold text-slate-700">Search</span>
+            <input
+              className="rounded-[1.15rem] border border-slate-200/80 bg-white/90 px-4 py-3"
+              placeholder="Search note, actor, email, or action..."
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+        </div>
+      </SurfaceCard>
 
       {loading && !data ? (
         <PageSkeleton cards={5} />
       ) : data ? (
         <div className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-            <SummaryCard label="Total Events" value={data.summary.total} />
-            <SummaryCard label="Suspicious" value={data.summary.suspicious} tone="text-rose-600" />
-            <SummaryCard label="Failed Actions" value={data.summary.failures} tone="text-amber-600" />
-            <SummaryCard label="Logins" value={data.summary.logins} />
-            <SummaryCard label="Billing" value={data.summary.billing} />
+            <MetricTile label="Total events" value={data.summary.total} note="Full audit volume" icon={ShieldCheck} />
+            <MetricTile label="Suspicious" value={data.summary.suspicious} note="Needs review" icon={AlertTriangle} accent="amber" />
+            <MetricTile label="Failures" value={data.summary.failures} note="Action errors surfaced" icon={ShieldAlert} accent="violet" />
+            <MetricTile label="Logins" value={data.summary.logins} note="Authentication history" accent="mint" />
+            <MetricTile label="Billing" value={data.summary.billing} note="Commercial events" accent="slate" />
           </div>
 
-          <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-black text-slate-900">Workspace Activity Feed</h2>
-                <p className="mt-2 text-sm text-slate-600">Role: {data.role}. Important actions are captured from backend history, imports, invoices, login tracking, and suspicious-event detection.</p>
-              </div>
-            </div>
+          <SurfaceCard className="p-6">
+            <ShellSection
+              eyebrow="Audit stream"
+              title="Workspace Activity Feed"
+              description={`Role: ${data.role}. Important actions are captured from backend history, imports, invoices, login tracking, and suspicious-event detection.`}
+              actions={<Pill tone="dark">{data.items.length} records</Pill>}
+            />
             <div className="mt-5 space-y-3">
               {data.items.length ? data.items.map((item) => (
-                <div key={item.id} className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
+                <div key={item.id} className="rounded-[1.5rem] border border-slate-200/80 bg-white/85 p-4 shadow-[0_24px_60px_-42px_rgba(15,23,42,0.35)]">
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-semibold text-slate-900">{item.title}</p>
-                        <span className="rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-700">{item.category}</span>
-                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] ${item.severity === "high" ? "bg-rose-100 text-rose-700" : item.severity === "medium" ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"}`}>{item.severity}</span>
+                        <Pill>{item.category}</Pill>
+                        <Pill tone={severityTone(item.severity)}>{item.severity}</Pill>
                       </div>
                       <p className="mt-2 text-sm text-slate-600">{item.note || "No note recorded."}</p>
                       <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-500">
-                        {item.action_type} • {item.source} • {item.status}
+                        {item.action_type} · {item.source} · {item.status}
                       </p>
                     </div>
                     <div className="text-sm text-slate-500 lg:text-right">
@@ -185,7 +184,7 @@ export default function AdminActivityPage() {
                 />
               )}
             </div>
-          </section>
+          </SurfaceCard>
         </div>
       ) : null}
     </AppShell>
