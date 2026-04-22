@@ -9,8 +9,7 @@ import { EmptyState, PageSkeleton } from "@/components/ui/Feedback";
 import { apiUrl, fetchJson } from "@/lib/api";
 import { getStoredToken } from "@/lib/auth";
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { validateLeadUpdateInput } = require("../../../shared/contracts.js");
-
+import { validateLeadUpdateInput } from "@/shared/contracts.js";
 type Lead = {
   id: number;
   first_name: string | null;

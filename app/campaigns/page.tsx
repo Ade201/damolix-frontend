@@ -9,8 +9,7 @@ import { fetchJson } from "@/lib/api";
 import { getStoredSession } from "@/lib/auth";
 import { getActionLabel, getPlatformMeta, listPlatforms } from "@/lib/platforms";
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { validateCampaignInput } = require("../../../shared/contracts.js");
-
+import { validateCampaignInput } from "@/shared/contracts.js";
 type Step = {
   step_order: number;
   action_type: string;

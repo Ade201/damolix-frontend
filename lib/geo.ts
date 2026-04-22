@@ -13,8 +13,8 @@ type RawDialCodeOption = {
   label: string;
   countryCode: string;
 };
-
-const geoCatalog = require("../../shared/geoCatalog") as {
+import geoCatalogModule from "@/shared/geoCatalog";
+const geoCatalog = geoCatalogModule as {
   COUNTRY_OPTIONS: RawCountryOption[];
   DIAL_CODE_OPTIONS: RawDialCodeOption[];
   getCountryByCode: (code?: string | null) => RawCountryOption;
