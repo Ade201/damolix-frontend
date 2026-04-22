@@ -482,7 +482,7 @@ function validateBillingCheckoutInput(payload) {
     : asInteger(shape.data.payment_method_id);
   const errors = [];
 
-  if (!["free_basic", "standard", "premium", "pro", "team_agency"].includes(plan_code)) {
+  if (!["trial", "starter", "growth", "pro", "agency", "free_basic", "standard", "premium", "team_agency"].includes(plan_code)) {
     errors.push("Invalid billing plan.");
   }
   if (!["monthly", "yearly"].includes(billing_cycle)) errors.push("billing_cycle must be monthly or yearly.");
