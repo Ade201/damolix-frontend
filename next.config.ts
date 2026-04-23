@@ -24,9 +24,6 @@ const nextConfig: NextConfig = {
   experimental: {
     externalDir: true,
   },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   async rewrites() {
     const backendTarget = resolveBackendTarget();
     if (!backendTarget) {
