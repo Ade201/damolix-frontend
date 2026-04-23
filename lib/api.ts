@@ -1,7 +1,11 @@
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.trim() ||
-  process.env.NEXT_PUBLIC_API_BASE?.trim() ||
-  "http://localhost:3000";
+const configuredApiBase =
+  process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || process.env.NEXT_PUBLIC_API_BASE?.trim() || "";
+
+function normalizeBase(value: string) {
+  return value.replace(/\/+$/, "");
+}
+
+const API_BASE = configuredApiBase ? normalizeBase(configuredApiBase) : "/api";
 
 export function apiUrl(path: string) {
   if (path.startsWith("http")) return path;

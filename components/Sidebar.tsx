@@ -23,6 +23,7 @@ import {
   Webhook,
   X,
 } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 import { fetchJson } from "@/lib/api";
 import { getStoredSession, persistSession, type WorkspaceContext, type WorkspaceSummary } from "@/lib/auth";
 
@@ -242,13 +243,12 @@ export default function Sidebar({
           <div className="px-4 py-4">
             <div className="flex items-start justify-between gap-3">
               <Link href="/" className="flex items-center gap-3 text-left" onClick={closeMobileIfNeeded}>
-                {/* DAMOLIX LOGO SLOT */}
-                {/* RECOMMENDED SIZE: 128x128px square sidebar brand mark */}
-                {/* MOBILE LOGO VARIANT: use a simplified 96x96px mark for compact/mobile sidebar states */}
-                {/* REPLACE WITH FINAL BRAND ASSET */}
-                <div className="flex h-12 w-12 items-center justify-center rounded-[22px] bg-white text-slate-950 shadow-sm">
-                  <Sparkles className="h-5 w-5" />
-                </div>
+                <BrandLogo
+                  src="/assets/logo/damolix-logo-128.png"
+                  size={128}
+                  priority
+                  imageClassName={compact ? "h-11 w-11" : "h-12 w-12"}
+                />
                 {!compact ? (
                   <div>
                     <p className="text-base font-black tracking-tight text-white">Damolix</p>

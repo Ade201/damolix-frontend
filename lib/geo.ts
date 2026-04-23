@@ -13,8 +13,8 @@ type RawDialCodeOption = {
   label: string;
   countryCode: string;
 };
-import geoCatalogModule from "@/shared/geoCatalog";
-const geoCatalog = geoCatalogModule as {
+import * as geoCatalog from "@/shared/geoCatalog";
+const geoCatalogApi = geoCatalog as {
   COUNTRY_OPTIONS: RawCountryOption[];
   DIAL_CODE_OPTIONS: RawDialCodeOption[];
   getCountryByCode: (code?: string | null) => RawCountryOption;
@@ -25,17 +25,17 @@ const geoCatalog = geoCatalogModule as {
 export type CountryOption = RawCountryOption;
 export type DialCodeOption = RawDialCodeOption;
 
-export const COUNTRY_OPTIONS: CountryOption[] = geoCatalog.COUNTRY_OPTIONS;
-export const DIAL_CODE_OPTIONS: DialCodeOption[] = geoCatalog.DIAL_CODE_OPTIONS;
+export const COUNTRY_OPTIONS: CountryOption[] = geoCatalogApi.COUNTRY_OPTIONS;
+export const DIAL_CODE_OPTIONS: DialCodeOption[] = geoCatalogApi.DIAL_CODE_OPTIONS;
 
 export function countryByCode(code: string | null | undefined) {
-  return geoCatalog.getCountryByCode(code);
+  return geoCatalogApi.getCountryByCode(code);
 }
 
 export function currencyForCountry(code: string | null | undefined) {
-  return geoCatalog.detectCurrencyFromCountry(code, "USD");
+  return geoCatalogApi.detectCurrencyFromCountry(code, "USD");
 }
 
 export function dialCodeForCountry(code: string | null | undefined) {
-  return geoCatalog.dialCodeForCountry(code, "+1");
+  return geoCatalogApi.dialCodeForCountry(code, "+1");
 }

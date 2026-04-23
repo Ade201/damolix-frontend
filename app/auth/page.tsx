@@ -3,7 +3,8 @@
 import { FormEvent, Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, CheckCircle2, Mail, MessageCircleMore, Quote, ShieldCheck, Smartphone, Star } from "lucide-react";
+import { ArrowRight, CheckCircle2, Mail, Quote, ShieldCheck, Smartphone, Star } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 import CountrySelect from "@/components/CountrySelect";
 import PhoneNumberField from "@/components/PhoneNumberField";
 import { apiUrl, fetchJson } from "@/lib/api";
@@ -471,16 +472,16 @@ function AuthPageContent() {
       <div className="mx-auto grid max-w-7xl gap-4 lg:grid-cols-[1.02fr_0.98fr] lg:gap-6">
         <section className="rounded-[2rem] border border-slate-200 bg-[#0f172a] p-5 text-white shadow-[0_28px_80px_rgba(15,23,42,0.18)] sm:rounded-[2.5rem] sm:p-8 lg:p-10">
           <Link href="/" className="inline-flex items-center gap-3 transition hover:opacity-90">
-            {/* DAMOLIX LOGO SLOT */}
-            {/* RECOMMENDED SIZE: 128x128px square auth-page logo mark */}
-            {/* REPLACE WITH FINAL BRAND ASSET */}
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-950 shadow-sm">
-              <MessageCircleMore className="h-5 w-5 text-slate-950" />
-            </div>
-            <div>
-              <p className="text-base font-black">Damolix</p>
-              <p className="text-[11px] uppercase tracking-[0.24em] text-cyan-100/90">Secure access and onboarding</p>
-            </div>
+            <BrandLogo
+              src="/assets/logo/damolix-logo-128.png"
+              size={128}
+              priority
+              imageClassName="h-11 w-11"
+              label="Damolix"
+              labelClassName="text-base font-black"
+              subtitle="Secure access and onboarding"
+              subtitleClassName="text-[11px] uppercase tracking-[0.24em] text-cyan-100/90"
+            />
           </Link>
 
           <div className="mt-10 max-w-xl">

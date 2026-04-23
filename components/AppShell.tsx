@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, ChevronDown, LogOut, Menu, Search, Settings2, UserCircle2 } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 import Sidebar from "@/components/Sidebar";
 import { fetchJson } from "@/lib/api";
 import { clearStoredSession, getStoredSession, persistSession, type AuthSession } from "@/lib/auth";
@@ -113,10 +114,16 @@ export default function AppShell({
       <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
         <div className="mx-auto max-w-7xl">
           <div className="mb-4 flex items-center justify-between gap-3 rounded-[1.9rem] border border-slate-200 bg-white px-4 py-3 shadow-[0_20px_60px_rgba(15,23,42,0.08)] lg:hidden">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#5b7cfa]">Damolix</p>
-              <p className="text-sm font-semibold text-slate-900">{title}</p>
-            </div>
+            <BrandLogo
+              src="/assets/logo/damolix-logo-128.png"
+              size={128}
+              priority
+              imageClassName="h-10 w-10"
+              label="Damolix"
+              labelClassName="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#5b7cfa]"
+              subtitle={title}
+              subtitleClassName="text-sm font-semibold text-slate-900"
+            />
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
