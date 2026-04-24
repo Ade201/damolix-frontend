@@ -7,7 +7,7 @@ import { ArrowRight, CheckCircle2, Mail, Quote, ShieldCheck, Smartphone, Star } 
 import BrandLogo from "@/components/BrandLogo";
 import CountrySelect from "@/components/CountrySelect";
 import PhoneNumberField from "@/components/PhoneNumberField";
-import { apiUrl, fetchJson } from "@/lib/api";
+import { authPath, authUrl, fetchAuthJson, fetchJson } from "@/lib/api";
 import { COUNTRY_OPTIONS, countryByCode, currencyForCountry, dialCodeForCountry } from "@/lib/geo";
 import { getStoredSession, persistSession, resolvePostAuthPath, type AuthSession } from "@/lib/auth";
 
@@ -37,6 +37,37 @@ type ProvidersPayload = {
   recovery: {
     email: ProviderState;
   };
+};
+
+const FALLBACK_PROVIDERS: ProvidersPayload = {
+  google: {
+    available: false,
+    reason: "Google OAuth status unavailable.",
+  },
+  linkedin: {
+    available: false,
+    reason: "LinkedIn OAuth status unavailable.",
+  },
+  verification: {
+    email: {
+      available: true,
+      reason: null,
+    },
+    sms: {
+      available: false,
+      reason: "SMS verification delivery is not configured in this build.",
+    },
+    whatsapp: {
+      available: false,
+      reason: "WhatsApp verification delivery is not configured.",
+    },
+  },
+  recovery: {
+    email: {
+      available: true,
+      reason: null,
+    },
+  },
 };
 
 type VerifyMethod = "email" | "sms" | "whatsapp";
@@ -125,7 +156,7 @@ function AuthPageContent() {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [busy, setBusy] = useState(false);
   const [alert, setAlert] = useState(emptyAlert());
-  const [providers, setProviders] = useState<ProvidersPayload | null>(null);
+  const [providers, setProviders] = useState<ProvidersPayload>(FALLBACK_PROVIDERS);
   const [providerError, setProviderError] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState("");
   const [sendingCode, setSendingCode] = useState(false);
@@ -164,13 +195,14 @@ function AuthPageContent() {
   }, [router]);
 
   useEffect(() => {
-    fetchJson<ProvidersPayload>("/auth/providers")
+    fetchAuthJson<ProvidersPayload>("/providers")
       .then((payload) => {
         setProviders(payload);
         setProviderError(null);
       })
-      .catch((error) => {
-        setProviderError(error instanceof Error ? error.message : "Provider status could not be loaded.");
+      .catch(() => {
+        setProviders((current) => current || FALLBACK_PROVIDERS);
+        setProviderError(null);
       });
   }, []);
 
@@ -263,7 +295,7 @@ function AuthPageContent() {
     }
 
     await runAction(async () => {
-      const payload = await fetchJson<AuthResponse>("/auth/signup", {
+      const payload = await fetchAuthJson<AuthResponse>("/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -305,7 +337,7 @@ function AuthPageContent() {
     setSendingCode(true);
     setAlert(emptyAlert());
     try {
-      const response = await fetchJson<{ message: string }>("/auth/verification/request", {
+      const response = await fetchAuthJson<{ message: string }>("/verification/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -338,7 +370,7 @@ function AuthPageContent() {
       return;
     }
     await runAction(async () => {
-      const payload = await fetchJson<AuthResponse>("/auth/login", {
+      const payload = await fetchAuthJson<AuthResponse>("/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(loginState),
@@ -371,12 +403,12 @@ function AuthPageContent() {
 
     await runAction(async () => {
       const payload = verifyState.method === "email"
-        ? await fetchJson<AuthResponse>("/auth/verify-email", {
+        ? await fetchAuthJson<AuthResponse>("/verify-email", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email, code: verifyState.code }),
           })
-        : await fetchJson<AuthResponse>("/auth/verify-phone", {
+        : await fetchAuthJson<AuthResponse>("/verify-phone", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -402,7 +434,7 @@ function AuthPageContent() {
       return;
     }
     await runAction(async () => {
-      const payload = await fetchJson<{ message: string }>("/auth/forgot-password", {
+      const payload = await fetchAuthJson<{ message: string }>("/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(forgotState),
@@ -426,7 +458,7 @@ function AuthPageContent() {
       return;
     }
     await runAction(async () => {
-      const payload = await fetchJson<AuthResponse>("/auth/reset-password", {
+      const payload = await fetchAuthJson<AuthResponse>("/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(resetState),
@@ -468,15 +500,15 @@ function AuthPageContent() {
   }
 
   return (
-    <div data-auth-page className="min-h-screen bg-[#f4f7fb] px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-10">
+    <div data-auth-page className="min-h-screen bg-[#f4f7fb] px-3 pb-4 pt-0 sm:px-6 sm:py-6 lg:px-8 lg:py-10">
       <div className="mx-auto grid max-w-7xl gap-4 lg:grid-cols-[1.02fr_0.98fr] lg:gap-6">
-        <section className="rounded-[2rem] border border-slate-200 bg-[#0f172a] p-5 text-white shadow-[0_28px_80px_rgba(15,23,42,0.18)] sm:rounded-[2.5rem] sm:p-8 lg:p-10">
+        <section className="rounded-b-[2rem] rounded-t-none border border-slate-200 bg-[#0f172a] p-5 text-white shadow-[0_28px_80px_rgba(15,23,42,0.18)] sm:rounded-[2.5rem] sm:p-8 lg:p-10">
           <Link href="/" className="inline-flex items-center gap-3 transition hover:opacity-90">
             <BrandLogo
               src="/assets/logo/damolix-logo-128.png"
               size={128}
               priority
-              imageClassName="h-11 w-11"
+              imageClassName="h-12 w-12 sm:h-16 sm:w-16"
               label="Damolix"
               labelClassName="text-base font-black"
               subtitle="Secure access and onboarding"
@@ -484,7 +516,7 @@ function AuthPageContent() {
             />
           </Link>
 
-          <div className="mt-10 max-w-xl">
+          <div className="mt-8 max-w-xl sm:mt-10">
             <p className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan-200">Authentication</p>
             <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">Access the live product without dead auth paths.</h1>
             <p className="mt-4 text-sm leading-8 text-slate-200 sm:text-base">
@@ -834,8 +866,8 @@ function AuthPageContent() {
           ) : null}
 
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
-            {renderOAuthButton("Continue with Google", providers?.google, apiUrl("/auth/google/start"), "google")}
-            {renderOAuthButton("Continue with LinkedIn", providers?.linkedin, apiUrl("/auth/linkedin/start"), "linkedin")}
+            {renderOAuthButton("Continue with Google", providers?.google, authUrl("/google/start"), "google")}
+            {renderOAuthButton("Continue with LinkedIn", providers?.linkedin, authUrl("/linkedin/start"), "linkedin")}
           </div>
 
           <div className="mt-3 grid gap-2 text-xs text-slate-500 sm:grid-cols-2">

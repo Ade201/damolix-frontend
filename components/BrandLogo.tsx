@@ -32,7 +32,7 @@ export default function BrandLogo({
         height={size}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
-        className={`h-auto w-auto shrink-0 object-contain ${imageClassName}`.trim()}
+        className={`${imageClassName || "h-auto w-auto"} shrink-0 object-contain`.trim()}
       />
       {label || subtitle ? (
         <div className="min-w-0">

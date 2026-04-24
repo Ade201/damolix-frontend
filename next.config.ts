@@ -5,15 +5,20 @@ function normalizeUrl(value: string) {
 }
 
 function resolveBackendTarget() {
-  const frontendAppUrl = normalizeUrl(process.env.FRONTEND_APP_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
+  const frontendAppUrl = normalizeUrl(process.env.FRONTEND_APP_URL || process.env.NEXT_PUBLIC_APP_URL || "");
   const configuredBackendUrl = normalizeUrl(
     process.env.PUBLIC_BACKEND_URL ||
+      process.env.NEXT_PUBLIC_API_URL ||
       process.env.NEXT_PUBLIC_API_BASE_URL ||
       process.env.NEXT_PUBLIC_API_BASE ||
-      "",
+      "http://localhost:3000",
   );
 
-  if (!configuredBackendUrl || configuredBackendUrl === frontendAppUrl) {
+  if (!configuredBackendUrl) {
+    return null;
+  }
+
+  if (frontendAppUrl && configuredBackendUrl === frontendAppUrl) {
     return null;
   }
 

@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { apiUrl } from "@/lib/api";
+import { fetchAuthJson } from "@/lib/api";
 import { persistSession, resolvePostAuthPath, type AuthSession } from "@/lib/auth";
 
 type SessionPayload = {
@@ -29,19 +29,14 @@ function AuthCallbackContent() {
 
     async function completeSession() {
       try {
-        const response = await fetch(apiUrl("/auth/session"), {
+        const payload = await fetchAuthJson<SessionPayload>("/session", {
           headers: {
             Authorization: `Bearer ${authToken}`,
           },
         });
-        const payload = (await response.json().catch(() => null)) as (SessionPayload & {
-          success?: boolean;
-          errors?: string[];
-          error?: string;
-        }) | null;
 
-        if (!response.ok || !payload?.user) {
-          throw new Error(payload?.errors?.join(" ") || payload?.error || "OAuth session could not be completed.");
+        if (!payload?.user) {
+          throw new Error("OAuth session could not be completed.");
         }
 
         const session: AuthSession = {

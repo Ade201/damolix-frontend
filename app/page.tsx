@@ -151,14 +151,14 @@ export default function HomePage() {
       data-landing-page
       className="damolix-marketing-shell min-h-screen overflow-x-hidden text-slate-950"
     >
-      <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 lg:px-10">
-        <div className="mx-auto flex max-w-7xl items-center justify-between rounded-[1.75rem] border border-white/70 bg-white/76 px-4 py-3 shadow-[0_22px_60px_rgba(15,23,42,0.08)] backdrop-blur sm:px-5">
+      <header className="fixed inset-x-0 top-0 z-50 px-0 pt-0 sm:px-6 sm:pt-4 lg:px-10">
+        <div className="mx-auto flex max-w-7xl items-center justify-between rounded-b-[0] rounded-t-none border border-white/70 bg-white/76 px-4 py-3 shadow-[0_22px_60px_rgba(15,23,42,0.08)] backdrop-blur sm:rounded-[1.75rem] sm:px-5">
           <Link href="#top" className="flex items-center gap-3">
             <BrandLogo
               src="/assets/logo/damolix-logo-128.png"
               size={128}
               priority
-              imageClassName="h-16 w-16 sm:h-13 sm:w-13"
+              imageClassName="h-10 w-10 sm:h-16 sm:w-16"
               label="Damolix"
               labelClassName="text-base font-black tracking-tight text-slate-950"
               subtitle="Premium revenue operating system"
