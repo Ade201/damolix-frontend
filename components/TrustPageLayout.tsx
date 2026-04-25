@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LEGAL_EMAIL, LEGAL_MAILTO, SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/company";
 
 export default function TrustPageLayout({
   eyebrow = "Legal",
@@ -30,11 +31,21 @@ export default function TrustPageLayout({
           {children}
         </div>
 
-        <footer className="mt-10 flex flex-wrap gap-3 border-t border-slate-200/80 pt-5 text-sm text-slate-500">
+        <footer className="mt-10 border-t border-slate-200/80 pt-5">
+          <div className="mb-4 flex flex-wrap gap-3 text-sm text-slate-600">
+            <a href={SUPPORT_MAILTO} className="rounded-full px-3 py-2 hover:bg-white">
+              {SUPPORT_EMAIL}
+            </a>
+            <a href={LEGAL_MAILTO} className="rounded-full px-3 py-2 hover:bg-white">
+              {LEGAL_EMAIL}
+            </a>
+          </div>
+          <div className="flex flex-wrap gap-3 text-sm text-slate-500">
           <Link href="/terms" className="rounded-full px-3 py-2 hover:bg-white">Terms</Link>
           <Link href="/privacy" className="rounded-full px-3 py-2 hover:bg-white">Privacy</Link>
           <Link href="/cookies" className="rounded-full px-3 py-2 hover:bg-white">Cookies</Link>
           <Link href="/support" className="rounded-full px-3 py-2 hover:bg-white">Support</Link>
+          </div>
         </footer>
       </div>
     </main>

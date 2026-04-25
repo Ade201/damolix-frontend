@@ -1,4 +1,5 @@
 import TrustPageLayout from "@/components/TrustPageLayout";
+import { LEGAL_EMAIL, LEGAL_MAILTO } from "@/lib/company";
 
 export default function PrivacyPage() {
   return (
@@ -38,8 +39,8 @@ export default function PrivacyPage() {
         <h2 className="text-lg font-bold text-slate-950">Contact</h2>
         <p className="mt-2">
           For privacy-related questions, contact{" "}
-          <a href="mailto:legal@damolix.app" className="font-semibold text-slate-950 underline decoration-slate-300 underline-offset-4">
-            legal@damolix.app
+          <a href={LEGAL_MAILTO} className="font-semibold text-slate-950 underline decoration-slate-300 underline-offset-4">
+            {LEGAL_EMAIL}
           </a>.
         </p>
       </section>

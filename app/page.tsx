@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
+import { LEGAL_EMAIL, LEGAL_MAILTO, SUPPORT_EMAIL, SUPPORT_MAILTO, SYSTEM_EMAIL } from "@/lib/company";
 import { getStoredSession, resolvePostAuthPath } from "@/lib/auth";
 
 const navLinks = [
@@ -639,6 +640,23 @@ export default function HomePage() {
                   Talk to support
                 </Link>
               </div>
+              <div className="mt-6 flex flex-wrap gap-3 text-sm text-slate-600">
+                <a
+                  href={SUPPORT_MAILTO}
+                  className="rounded-full border border-slate-200 bg-white/80 px-4 py-2 font-semibold text-slate-900 transition hover:bg-white"
+                >
+                  {SUPPORT_EMAIL}
+                </a>
+                <a
+                  href={LEGAL_MAILTO}
+                  className="rounded-full border border-slate-200 bg-white/80 px-4 py-2 font-semibold text-slate-900 transition hover:bg-white"
+                >
+                  {LEGAL_EMAIL}
+                </a>
+              </div>
+              <p className="mt-3 text-sm text-slate-500">
+                Automated system emails are sent from <span className="font-semibold text-slate-700">{SYSTEM_EMAIL}</span>.
+              </p>
             </div>
             <div className="damolix-surface-dark">
               <div className="grid gap-4">
@@ -686,6 +704,18 @@ export default function HomePage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2 text-sm font-semibold text-slate-600">
+                <a
+                  href={SUPPORT_MAILTO}
+                  className="rounded-full px-3 py-2 hover:bg-white"
+                >
+                  {SUPPORT_EMAIL}
+                </a>
+                <a
+                  href={LEGAL_MAILTO}
+                  className="rounded-full px-3 py-2 hover:bg-white"
+                >
+                  {LEGAL_EMAIL}
+                </a>
                 <Link
                   href="/terms"
                   className="rounded-full px-3 py-2 hover:bg-white"

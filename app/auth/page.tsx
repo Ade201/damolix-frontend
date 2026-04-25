@@ -7,6 +7,7 @@ import { ArrowRight, CheckCircle2, Mail, Quote, ShieldCheck, Smartphone, Star } 
 import BrandLogo from "@/components/BrandLogo";
 import CountrySelect from "@/components/CountrySelect";
 import PhoneNumberField from "@/components/PhoneNumberField";
+import { LEGAL_EMAIL, LEGAL_MAILTO, SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/company";
 import { authPath, authUrl, fetchAuthJson, fetchJson } from "@/lib/api";
 import { COUNTRY_OPTIONS, countryByCode, currencyForCountry, dialCodeForCountry } from "@/lib/geo";
 import { getStoredSession, persistSession, resolvePostAuthPath, type AuthSession } from "@/lib/auth";
@@ -880,6 +881,8 @@ function AuthPageContent() {
             <Link href="/support" className="transition hover:text-slate-900">Support</Link>
             <Link href="/terms" className="transition hover:text-slate-900">Terms</Link>
             <Link href="/privacy" className="transition hover:text-slate-900">Privacy</Link>
+            <a href={SUPPORT_MAILTO} className="transition hover:text-slate-900">{SUPPORT_EMAIL}</a>
+            <a href={LEGAL_MAILTO} className="transition hover:text-slate-900">{LEGAL_EMAIL}</a>
           </div>
         </section>
       </div>
