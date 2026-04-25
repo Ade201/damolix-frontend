@@ -501,8 +501,8 @@ function AuthPageContent() {
 
   return (
     <div data-auth-page className="min-h-screen bg-[#f4f7fb] px-3 pb-4 pt-0 sm:px-6 sm:py-6 lg:px-8 lg:py-10">
-      <div className="mx-auto grid max-w-7xl gap-4 lg:grid-cols-[1.02fr_0.98fr] lg:gap-6">
-        <section className="rounded-b-[2rem] rounded-t-none border border-slate-200 bg-[#0f172a] p-5 text-white shadow-[0_28px_80px_rgba(15,23,42,0.18)] sm:rounded-[2.5rem] sm:p-8 lg:p-10">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 lg:grid-cols-[1.02fr_0.98fr] lg:gap-6">
+        <section className="hidden rounded-b-[2rem] rounded-t-none border border-slate-200 bg-[#0f172a] p-5 text-white shadow-[0_28px_80px_rgba(15,23,42,0.18)] sm:rounded-[2.5rem] sm:p-8 lg:flex lg:flex-col lg:p-10">
           <Link href="/" className="inline-flex items-center gap-3 transition hover:opacity-90">
             <BrandLogo
               src="/assets/logo/damolix-logo-128.png"
@@ -600,7 +600,7 @@ function AuthPageContent() {
           </div>
         </section>
 
-        <section className="min-w-0 rounded-[2rem] border border-slate-200 bg-white p-4 shadow-xl sm:rounded-[2.5rem] sm:p-8">
+        <section className="col-span-1 min-w-0 w-full rounded-[2rem] border border-slate-200 bg-white p-4 shadow-xl sm:rounded-[2.5rem] sm:p-8">
           <div className="flex flex-wrap gap-2 overflow-hidden">
             {modeOptions.map((option) => (
               <button
