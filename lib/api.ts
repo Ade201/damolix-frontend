@@ -2,7 +2,7 @@ const configuredApiBase =
   process.env.NEXT_PUBLIC_API_URL?.trim() ||
   process.env.NEXT_PUBLIC_API_BASE_URL?.trim() ||
   process.env.NEXT_PUBLIC_API_BASE?.trim() ||
-  "https://damolix-backend-production.up.railway.app";
+  "https://api.damolix.com";
 
 function normalizeBase(value: string) {
   return value.replace(/\/+$/, "");
