@@ -338,15 +338,15 @@ export default function SettingsCenter() {
     event.preventDefault();
     const workspaceId = workspaceState?.currentWorkspace?.workspace?.id;
     if (!workspaceId) return;
-    const payload = await fetchJson<{ invitation: { invite_link?: string | null } }>(
-      `/workspaces/${workspaceId}/invitations`,
+    const payload = await fetchJson<{ invitation: { invite_link?: string | null }; message?: string }>(
+      "/workspaces/invites",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(inviteForm),
+        body: JSON.stringify({ ...inviteForm, workspaceId }),
       },
     );
-    notify(`Invitation created.${payload.invitation.invite_link ? ` Link: ${payload.invitation.invite_link}` : ""}`);
+    notify(payload.message || "Invitation sent.");
     setInviteForm({ email: "", role: "member" });
     await Promise.all([refreshWorkspaceState(), loadSettings()]);
   }
@@ -584,8 +584,8 @@ export default function SettingsCenter() {
             {settingsOverview?.connectedAccounts.map((account) => (
               <div key={account.platform} className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm">
                 <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">{account.label}</p>
-                <p className={`mt-3 text-2xl font-black ${account.connected ? "text-emerald-600" : "text-slate-900"}`}>{account.connected ? "Connected" : "Requires setup"}</p>
-                <p className="mt-2 text-sm text-slate-500">{account.connected ? "Backend confirmed a live provider connection." : account.status || "No live account has been connected yet."}</p>
+                <p className={`mt-3 text-2xl font-black ${account.connected ? "text-emerald-600" : "text-slate-900"}`}>{account.connected ? "Connected" : account.status || "Requires setup"}</p>
+                <p className="mt-2 text-sm text-slate-500">{account.connected ? "Connected to this workspace" : account.status || "Requires setup"}</p>
               </div>
             ))}
           </div>
@@ -797,7 +797,7 @@ export default function SettingsCenter() {
               <div className="rounded-2xl bg-slate-50 p-4">
                 <p className="text-sm font-semibold text-slate-950">Billing is now managed on the dedicated billing page.</p>
                 <p className="mt-2 text-sm leading-7 text-slate-700">
-                  Use the billing page to review the current plan, billing currency, renewal date, invoices, Stripe checkout, and billing portal actions without mixing those controls into general settings.
+                  Use the billing page to review the current plan, billing currency, renewal date, invoices, and Paystack or Flutterwave billing actions without mixing those controls into general settings.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
@@ -817,7 +817,7 @@ export default function SettingsCenter() {
               {settingsOverview?.connectedAccounts.length ? settingsOverview.connectedAccounts.map((account) => (
                 <div key={account.platform} className="rounded-2xl bg-slate-50 p-4">
                   <p className="font-semibold text-slate-900">{account.label}</p>
-                  <p className="mt-1 text-sm text-slate-700">{account.connected ? "Connected and ready." : account.actionUrl ? "Not connected yet." : "Requires provider setup."}</p>
+                  <p className="mt-1 text-sm text-slate-700">{account.connected ? "Connected to this workspace" : account.status || "Requires setup"}</p>
                   <div className="mt-3 flex flex-wrap gap-3">
                     {!account.connected ? (
                       account.actionUrl ? (
@@ -827,17 +827,23 @@ export default function SettingsCenter() {
                         </a>
                       ) : (
                         <span className="inline-flex items-center rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-500">
-                          Requires provider setup
+                          {account.status || "Requires setup"}
                         </span>
                       )
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => disconnectConnectedAccount(account.platform).catch((error) => handleError(error, "Account disconnect failed."))}
-                        className="inline-flex items-center gap-2 rounded-2xl border border-rose-300 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
-                      >
-                        Disconnect
-                      </button>
+                      account.actionUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => disconnectConnectedAccount(account.platform).catch((error) => handleError(error, "Account disconnect failed."))}
+                          className="inline-flex items-center gap-2 rounded-2xl border border-rose-300 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
+                        >
+                          Disconnect
+                        </button>
+                      ) : (
+                        <span className="inline-flex items-center rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700">
+                          Connected to this workspace
+                        </span>
+                      )
                     )}
                   </div>
                 </div>

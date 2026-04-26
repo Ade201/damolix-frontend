@@ -113,7 +113,7 @@ export type WorkspaceInvoice = {
 export type WorkspaceContext = {
   workspace: WorkspaceSummary & { role: WorkspaceSummary["role"] };
   members: Array<{ user_id: number; role: WorkspaceSummary["role"]; name: string; email: string | null; phone: string | null }>;
-  invitations: Array<{ id: number; email: string; role: WorkspaceSummary["role"]; token: string; invite_link?: string | null }>;
+  invitations: Array<{ id: number; email: string; role: WorkspaceSummary["role"]; token?: string; invite_link?: string | null }>;
   clients: Array<{ id: number; name: string; primary_contact_email: string | null }>;
   activity: Array<{ id: number; action_type: string; note: string | null; created_at: string }>;
   billing?: WorkspaceBilling | null;

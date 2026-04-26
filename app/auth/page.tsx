@@ -28,6 +28,7 @@ type ProviderState = {
 };
 
 type ProvidersPayload = {
+  email?: ProviderState;
   google: ProviderState;
   linkedin: ProviderState;
   verification: {
@@ -40,14 +41,33 @@ type ProvidersPayload = {
   };
 };
 
+function normalizeProviders(payload: ProvidersPayload): ProvidersPayload {
+  const email = payload.email || payload.verification?.email || payload.recovery?.email || FALLBACK_PROVIDERS.verification.email;
+
+  return {
+    ...payload,
+    email,
+    verification: {
+      ...payload.verification,
+      email,
+      sms: payload.verification?.sms || FALLBACK_PROVIDERS.verification.sms,
+      whatsapp: payload.verification?.whatsapp || FALLBACK_PROVIDERS.verification.whatsapp,
+    },
+    recovery: {
+      ...payload.recovery,
+      email,
+    },
+  };
+}
+
 const FALLBACK_PROVIDERS: ProvidersPayload = {
   google: {
     available: false,
-    reason: "Google OAuth status unavailable.",
+    reason: "Google sign-in is not configured yet",
   },
   linkedin: {
     available: false,
-    reason: "LinkedIn OAuth status unavailable.",
+    reason: "LinkedIn sign-in is not configured yet",
   },
   verification: {
     email: {
@@ -56,11 +76,11 @@ const FALLBACK_PROVIDERS: ProvidersPayload = {
     },
     sms: {
       available: false,
-      reason: "SMS verification delivery is not configured in this build.",
+      reason: "SMS provider not configured",
     },
     whatsapp: {
       available: false,
-      reason: "WhatsApp verification delivery is not configured.",
+      reason: "WhatsApp provider not configured",
     },
   },
   recovery: {
@@ -154,11 +174,14 @@ function AuthPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialMode = (searchParams.get("mode") as Mode) || "login";
+  const verificationToken = searchParams.get("token") || "";
+  const inviteToken = searchParams.get("invite_token") || "";
   const [mode, setMode] = useState<Mode>(initialMode);
   const [busy, setBusy] = useState(false);
   const [alert, setAlert] = useState(emptyAlert());
   const [providers, setProviders] = useState<ProvidersPayload>(FALLBACK_PROVIDERS);
   const [providerError, setProviderError] = useState<string | null>(null);
+  const [tokenVerifyState, setTokenVerifyState] = useState<"idle" | "pending" | "success" | "error">("idle");
   const [pendingEmail, setPendingEmail] = useState("");
   const [sendingCode, setSendingCode] = useState(false);
   const [useSeparateBillingCountry, setUseSeparateBillingCountry] = useState(false);
@@ -192,20 +215,67 @@ function AuthPageContent() {
 
   useEffect(() => {
     const stored = getStoredSession();
-    if (stored) router.replace(resolvePostAuthPath(stored));
-  }, [router]);
+    if (!stored) return;
+    if (inviteToken) {
+      router.replace(`/invite?token=${encodeURIComponent(inviteToken)}`);
+      return;
+    }
+    router.replace(resolvePostAuthPath(stored));
+  }, [inviteToken, router]);
 
   useEffect(() => {
     fetchAuthJson<ProvidersPayload>("/providers")
       .then((payload) => {
-        setProviders(payload);
+        setProviders(normalizeProviders(payload));
         setProviderError(null);
       })
       .catch(() => {
-        setProviders((current) => current || FALLBACK_PROVIDERS);
-        setProviderError(null);
+        setProviders((current) => current || normalizeProviders(FALLBACK_PROVIDERS));
+        setProviderError("Auth provider status could not be loaded.");
       });
   }, []);
+
+  useEffect(() => {
+    if (mode !== "verify" || !verificationToken || tokenVerifyState === "pending" || tokenVerifyState === "success") {
+      return;
+    }
+
+    let cancelled = false;
+    setTokenVerifyState("pending");
+    setAlert(emptyAlert());
+
+    fetchAuthJson<AuthResponse>("/verify-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: verificationToken }),
+    })
+      .then((payload) => {
+        if (cancelled) return;
+        setTokenVerifyState("success");
+        setLoginState((current) => ({
+          ...current,
+          email: payload.user?.email || current.email,
+        }));
+        setAlert({
+          tone: "success",
+          text: "Your Damolix account has been verified. You can now log in.",
+        });
+        router.replace("/auth?mode=login");
+        setMode("login");
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setTokenVerifyState("error");
+        setAlert({
+          tone: "error",
+          text: error instanceof Error ? error.message : "Verification link is invalid or expired.",
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, router, tokenVerifyState, verificationToken]);
 
   useEffect(() => {
     if (!providers) return;
@@ -221,7 +291,7 @@ function AuthPageContent() {
     if (options.clearAlert !== false) {
       setAlert(emptyAlert());
     }
-    router.replace(`/auth?mode=${nextMode}`);
+    router.replace(inviteToken ? `/auth?mode=${nextMode}&invite_token=${encodeURIComponent(inviteToken)}` : `/auth?mode=${nextMode}`);
   }
 
   const title = useMemo(() => {
@@ -257,7 +327,7 @@ function AuthPageContent() {
       currentWorkspace: payload.currentWorkspace || null,
     };
     persistSession(session);
-    router.push(resolvePostAuthPath(session));
+    router.push(inviteToken ? `/invite?token=${encodeURIComponent(inviteToken)}` : resolvePostAuthPath(session));
   }
 
   async function runAction(action: () => Promise<void>) {
@@ -317,7 +387,7 @@ function AuthPageContent() {
       });
       setAlert({
         tone: "success",
-        text: "Signup created. Choose one verification method below, then request a code through the available delivery channel.",
+        text: "Signup created. Check your email for a verification link. If needed, you can still verify manually below.",
       });
       changeMode("verify", { clearAlert: false });
     });
@@ -495,7 +565,7 @@ function AuthPageContent() {
         className="inline-flex items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-slate-100 px-4 py-3 text-center text-sm font-semibold text-slate-500 disabled:cursor-not-allowed"
       >
         <Icon />
-        {label} unavailable
+        {label}
       </button>
     );
   }
@@ -617,7 +687,7 @@ function AuthPageContent() {
 
           <div className="mt-6">
             <h2 className="text-3xl font-black text-slate-950 sm:text-4xl">{title}</h2>
-            <p className="mt-3 text-sm leading-7 text-slate-700">Every Damolix auth CTA below either submits to a live route or is disabled with a truthful reason. Verification and reset secrets are never exposed in the UI.</p>
+            <p className="mt-3 text-sm leading-7 text-slate-700">Every Damolix auth CTA below either submits to a live route or is disabled with a truthful reason. Email verification links are handled automatically when a token is present.</p>
             {providerError ? <p className="mt-3 text-sm text-amber-700">{providerError}</p> : null}
           </div>
 
@@ -743,6 +813,36 @@ function AuthPageContent() {
 
           {mode === "verify" ? (
             <form className="mt-6 space-y-4" onSubmit={submitVerify}>
+              {verificationToken ? (
+                <div className={`rounded-[1.5rem] border p-4 ${tokenVerifyState === "error" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-sky-200 bg-sky-50 text-sky-800"}`}>
+                  <p className="text-sm font-semibold">
+                    {tokenVerifyState === "pending" ? "Verifying your account..." : tokenVerifyState === "success" ? "Account verified" : "Verification link received"}
+                  </p>
+                  <p className="mt-2 text-sm">
+                    {tokenVerifyState === "pending"
+                      ? "Please wait while Damolix confirms your verification link."
+                      : tokenVerifyState === "success"
+                        ? "Your account has been verified. You can now log in."
+                        : "This link will be verified automatically. If it fails, you can switch to manual verification."}
+                  </p>
+                  {tokenVerifyState === "error" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTokenVerifyState("idle");
+                        router.replace("/auth?mode=verify");
+                      }}
+                      className="mt-3 inline-flex items-center gap-2 rounded-xl border border-rose-300 px-3 py-2 text-sm font-semibold transition hover:bg-rose-100"
+                    >
+                      Use manual verification instead
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {!verificationToken ? (
+                <>
               <label className="grid gap-2">
                 <span className="text-sm font-semibold text-slate-700">Verification method</span>
                 <select
@@ -792,7 +892,7 @@ function AuthPageContent() {
                 onClick={() => requestVerificationCode()}
                 className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:border-slate-500 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500"
               >
-                {sendingCode ? "Sending code…" : verifyState.code ? "Resend code" : "Send code"}
+                {sendingCode ? (verifyState.method === "email" ? "Sending link…" : "Sending code…") : verifyState.method === "email" ? "Send verification link" : verifyState.code ? "Resend code" : "Send code"}
                 <ArrowRight className="h-4 w-4" />
               </button>
 
@@ -832,6 +932,8 @@ function AuthPageContent() {
               <button disabled={busy || (verifyState.method !== "email" && !selectedVerifyProvider?.available)} className="w-full rounded-2xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">
                 {busy ? "Verifying…" : "Verify account"}
               </button>
+                </>
+              ) : null}
             </form>
           ) : null}
 
@@ -872,8 +974,8 @@ function AuthPageContent() {
           </div>
 
           <div className="mt-3 grid gap-2 text-xs text-slate-500 sm:grid-cols-2">
-            <p>{providers?.google?.available ? "Google OAuth is configured." : providers?.google?.reason || "Google OAuth status unavailable."}</p>
-            <p>{providers?.linkedin?.available ? "LinkedIn OAuth is configured." : providers?.linkedin?.reason || "LinkedIn OAuth status unavailable."}</p>
+            <p>{providers?.google?.available ? "Google sign-in is configured." : providers?.google?.reason || "Google sign-in is not configured yet"}</p>
+            <p>{providers?.linkedin?.available ? "LinkedIn sign-in is configured." : providers?.linkedin?.reason || "LinkedIn sign-in is not configured yet"}</p>
           </div>
 
           <div className="mt-8 flex flex-wrap gap-4 text-sm text-slate-500">
