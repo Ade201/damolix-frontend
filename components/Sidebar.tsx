@@ -8,8 +8,8 @@ import {
   BarChart3,
   BriefcaseBusiness,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   CircleUserRound,
   FileText,
   Home,
@@ -24,6 +24,11 @@ import {
   X,
 } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
+import HoverLift from "@/components/ui/HoverLift";
+import Inline from "@/components/ui/Inline";
+import PressScale from "@/components/ui/PressScale";
+import Stack from "@/components/ui/Stack";
+import { cx } from "@/components/ui/cx";
 import { fetchJson } from "@/lib/api";
 import { getStoredSession, persistSession, type WorkspaceContext, type WorkspaceSummary } from "@/lib/auth";
 
@@ -53,7 +58,7 @@ type GroupItem = {
 
 const STORAGE_KEY = "outreach-sidebar-collapsed";
 
-function buildNavGroups(dashboardHref: string, isPlatformAdmin = false): GroupItem[] {
+export function buildNavGroups(dashboardHref: string, isPlatformAdmin = false): GroupItem[] {
   return [
     {
       key: "dashboard",
@@ -126,11 +131,10 @@ function UserAvatar({ name, imageUrl, compact }: { name: string; imageUrl?: stri
   const initials = getInitials(name);
   return (
     <div
-      className={[
-        "shrink-0 overflow-hidden rounded-[22px] bg-white text-slate-900 font-black shadow-sm",
-        compact ? "h-12 w-12" : "h-14 w-14",
-        "flex items-center justify-center",
-      ].join(" ")}
+      className={cx(
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-[18px] bg-white/90 font-bold text-slate-950 shadow-[0_10px_30px_rgba(15,23,42,0.2)]",
+        compact ? "h-12 w-12 text-sm" : "h-14 w-14 text-base",
+      )}
     >
       {imageUrl ? <img src={imageUrl} alt="User avatar" className="h-full w-full object-cover" /> : <span>{initials}</span>}
     </div>
@@ -155,7 +159,6 @@ export default function Sidebar({
   const pathname = usePathname();
   const router = useRouter();
   const navGroups = useMemo(() => buildNavGroups(dashboardHref, isPlatformAdmin), [dashboardHref, isPlatformAdmin]);
-
   const [collapsed, setCollapsed] = useState(false);
   const [openGroup, setOpenGroup] = useState<string>("dashboard");
 
@@ -174,6 +177,7 @@ export default function Sidebar({
 
   const compact = collapsed && !mobileOpen;
   const greeting = useMemo(() => getGreeting(), []);
+  const activeWorkspace = workspaces.find((workspace) => Number(workspace.id) === Number(currentWorkspaceId)) || workspaces.find((workspace) => workspace.is_active) || null;
 
   function closeMobileIfNeeded() {
     onCloseMobile?.();
@@ -228,21 +232,21 @@ export default function Sidebar({
         type="button"
         onClick={closeMobileIfNeeded}
         aria-label="Close navigation"
-        className={`fixed inset-0 z-40 bg-slate-950/45 transition lg:hidden ${mobileOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"}`}
+        className={cx("fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-sm transition lg:hidden", mobileOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0")}
       />
 
       <aside
         data-sidebar
-        className={[
-          "fixed inset-y-0 left-0 z-50 w-[336px] max-w-[calc(100vw-1rem)] -translate-x-full transition-transform duration-300 lg:static lg:z-auto lg:max-w-none lg:translate-x-0",
-          mobileOpen ? "translate-x-0" : "",
-          compact ? "lg:w-[104px]" : "lg:w-[318px]",
-        ].join(" ")}
+        className={cx(
+          "fixed inset-y-0 left-0 z-50 max-w-[calc(100vw-16px)] -translate-x-full px-3 py-3 transition-transform duration-300 lg:static lg:z-auto lg:max-w-none lg:translate-x-0 lg:p-4",
+          mobileOpen && "translate-x-0",
+          compact ? "w-[112px]" : "w-[328px]",
+        )}
       >
-        <div className="flex h-full flex-col overflow-y-auto border-r border-slate-800 bg-[#0f172a] text-white shadow-[0_28px_80px_rgba(2,8,23,0.34)] lg:sticky lg:top-0 lg:h-screen lg:shadow-none">
-          <div className="px-4 py-4">
-            <div className="flex items-start justify-between gap-3">
-              <Link href="/" className="flex items-center gap-3 text-left" onClick={closeMobileIfNeeded}>
+        <div className="flex h-full flex-col overflow-hidden rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,rgba(9,14,27,0.98),rgba(12,20,38,0.94))] text-white shadow-[0_36px_110px_rgba(2,8,23,0.4)] lg:sticky lg:top-4 lg:h-[calc(100vh-32px)] lg:shadow-[0_30px_90px_rgba(2,8,23,0.28)]">
+          <div className="border-b border-white/8 px-4 pb-4 pt-4">
+            <Inline align="flex-start" justify="space-between" gap={12} wrap={false}>
+              <Link href="/" className={cx("min-w-0 text-left", compact ? "flex justify-center" : "flex items-center gap-3")} onClick={closeMobileIfNeeded}>
                 <BrandLogo
                   src="/assets/logo/damolix-logo-128.png"
                   size={128}
@@ -250,40 +254,41 @@ export default function Sidebar({
                   imageClassName={compact ? "h-11 w-11" : "h-12 w-12"}
                 />
                 {!compact ? (
-                  <div>
-                    <p className="text-base font-black tracking-tight text-white">Damolix</p>
-                    <p className="text-[11px] uppercase tracking-[0.24em] text-white/60">Revenue operating system</p>
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-bold tracking-tight text-white">Damolix</p>
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-white/45">Workspace command</p>
                   </div>
                 ) : null}
               </Link>
-              <div className="flex items-center gap-2">
-                <button
+
+              <Inline gap={8} wrap={false}>
+                <PressScale
                   type="button"
                   onClick={() => setCollapsed((value) => !value)}
-                  className="hidden h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-white/75 lg:inline-flex"
+                  className="hidden h-10 w-10 items-center justify-center rounded-[18px] border border-white/10 bg-white/[0.05] text-white/70 lg:inline-flex"
                   aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
                 >
-                  {compact ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-                </button>
-                <button
+                  {compact ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+                </PressScale>
+                <PressScale
                   type="button"
                   onClick={closeMobileIfNeeded}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-white/75 lg:hidden"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-[18px] border border-white/10 bg-white/[0.05] text-white/70 lg:hidden"
                   aria-label="Close navigation"
                 >
                   <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
+                </PressScale>
+              </Inline>
+            </Inline>
 
-            <div className={`mt-4 rounded-[28px] border border-white/10 bg-white/[0.04] p-4 ${compact ? "px-3" : ""}`}>
-              <div className={`flex ${compact ? "justify-center" : "items-start gap-3"}`}>
+            <div className={cx("mt-4 rounded-[26px] border border-white/8 bg-white/[0.04] p-4", compact && "px-2 py-3")}>
+              <div className={cx("flex", compact ? "justify-center" : "items-start gap-3")}>
                 <UserAvatar name={userName} imageUrl={userImage} compact={compact} />
                 {!compact ? (
                   <div className="min-w-0">
-                    <p className="text-sm text-white/70">{greeting}</p>
-                    <p className="truncate text-lg font-bold text-white">{userName}</p>
-                    <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">
+                    <p className="text-sm text-white/55">{greeting}</p>
+                    <p className="truncate text-lg font-semibold text-white">{userName}</p>
+                    <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/62">
                       <CircleUserRound className="h-3.5 w-3.5" />
                       {isPlatformAdmin ? "Platform admin" : "Workspace operator"}
                     </div>
@@ -293,81 +298,111 @@ export default function Sidebar({
             </div>
           </div>
 
-          <div className="px-3 pb-5">
-            {!compact ? (
-              <div className="mb-4 rounded-[26px] border border-white/10 bg-white/[0.04] p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/60">Active workspace</p>
-                <div className="mt-3 space-y-2">
-                  {workspaces.slice(0, 4).map((workspace) => {
-                    const active = Number(workspace.id) === Number(currentWorkspaceId);
-                    return (
-                      <button
-                        key={workspace.id}
-                        type="button"
-                        onClick={() => switchWorkspace(Number(workspace.id)).catch(() => {})}
-                        className={`flex w-full items-center justify-between rounded-2xl px-3 py-3 text-left text-sm transition ${
-                          active ? "bg-white text-slate-950 shadow-sm" : "bg-white/[0.04] text-white/80 hover:bg-white/[0.08]"
-                        }`}
-                      >
-                        <span className="truncate font-semibold">{workspace.name}</span>
-                        <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-[0.16em] ${active ? "bg-slate-100 text-slate-700" : "bg-white/[0.06] text-white/60"}`}>
-                          {workspace.plan_code || workspace.role}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            <nav className="space-y-3">
-              {navGroups.map((group) => {
-                const expanded = openGroup === group.key;
-                const GroupIcon = group.icon;
-                const firstHref = group.items[0]?.href || dashboardHref;
-                return (
-                  <div key={group.key} className="rounded-[24px] border border-white/8 bg-white/[0.03] p-2">
-                    <button
-                      type="button"
-                      onClick={() => toggleGroup(group.key, firstHref)}
-                      className={`flex w-full items-center justify-between rounded-[20px] px-3 py-3 text-left ${expanded ? "bg-white/[0.08]" : "hover:bg-white/[0.05]"}`}
-                    >
-                      <div className={`flex items-center gap-3 ${compact ? "justify-center" : ""}`}>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/[0.06] text-white">
-                          <GroupIcon className="h-4 w-4" />
-                        </div>
-                        {!compact ? <span className="text-sm font-semibold text-white">{group.label}</span> : null}
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+            <Stack gap={16}>
+              {activeWorkspace ? (
+                <div className={cx("rounded-[26px] border border-white/8 bg-white/[0.04] p-4", compact && "px-3")}>
+                  {!compact ? (
+                    <Stack gap={12}>
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.2em] text-white/45">Active workspace</p>
+                        <p className="mt-2 truncate text-base font-semibold text-white">{activeWorkspace.name}</p>
+                        <p className="mt-1 text-sm text-white/55">{activeWorkspace.plan_code || activeWorkspace.role}</p>
                       </div>
-                      {!compact ? <ChevronDown className={`h-4 w-4 text-white/60 transition ${expanded ? "rotate-180" : ""}`} /> : null}
-                    </button>
-
-                    {(expanded || compact) && (
-                      <div className={`mt-2 space-y-1 ${compact ? "" : "pl-1"}`}>
-                        {group.items.map((item) => {
-                          const active = isActiveHref(item.href);
-                          const ItemIcon = item.icon;
+                      <div className="grid gap-2">
+                        {workspaces.slice(0, 5).map((workspace) => {
+                          const active = Number(workspace.id) === Number(currentWorkspaceId);
                           return (
-                            <Link
-                              key={item.href}
-                              href={item.href}
-                              onClick={closeMobileIfNeeded}
-                              className={`flex items-center gap-3 rounded-[18px] px-3 py-3 text-sm transition ${
-                                active
-                                  ? "bg-white text-slate-950 shadow-sm"
-                                  : "text-white/72 hover:bg-white/[0.05] hover:text-white"
-                              } ${compact ? "justify-center" : ""}`}
+                            <PressScale
+                              key={workspace.id}
+                              type="button"
+                              onClick={() => switchWorkspace(Number(workspace.id)).catch(() => {})}
+                              className={cx(
+                                "flex w-full items-center justify-between rounded-[18px] px-3 py-3 text-left text-sm",
+                                active ? "bg-white text-slate-950 shadow-sm" : "bg-white/[0.05] text-white/72",
+                              )}
                             >
-                              <ItemIcon className="h-4 w-4 shrink-0" />
-                              {!compact ? <span className="font-semibold">{item.label}</span> : null}
-                            </Link>
+                              <span className="truncate font-medium">{workspace.name}</span>
+                              <span className={cx("rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-[0.14em]", active ? "bg-slate-100 text-slate-700" : "bg-white/[0.08] text-white/55")}>
+                                {workspace.role}
+                              </span>
+                            </PressScale>
                           );
                         })}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </nav>
+                    </Stack>
+                  ) : (
+                    <div className="flex justify-center">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-[18px] bg-white text-sm font-bold text-slate-950 shadow-sm">
+                        {getInitials(activeWorkspace.name)}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : null}
+
+              <nav className="space-y-3">
+                {navGroups.map((group) => {
+                  const expanded = openGroup === group.key;
+                  const GroupIcon = group.icon;
+                  const firstHref = group.items[0]?.href || dashboardHref;
+                  const groupActive = group.items.some((item) => isActiveHref(item.href));
+
+                  return (
+                    <div key={group.key} className="rounded-[24px] border border-white/8 bg-white/[0.03] p-2">
+                      <PressScale
+                        type="button"
+                        onClick={() => toggleGroup(group.key, firstHref)}
+                        className={cx(
+                          "flex w-full items-center justify-between rounded-[20px] px-3 py-3 text-left",
+                          groupActive ? "bg-white/[0.08] text-white" : "text-white/78",
+                        )}
+                      >
+                        <div className={cx("flex min-w-0 items-center gap-3", compact && "justify-center")}>
+                          <div className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-[16px]", groupActive ? "bg-white text-slate-950" : "bg-white/[0.06] text-white")}>
+                            <GroupIcon className="h-4 w-4" />
+                          </div>
+                          {!compact ? (
+                            <div className="min-w-0">
+                              <span className="block truncate text-sm font-semibold text-white">{group.label}</span>
+                              <span className="block truncate text-[12px] text-white/45">{group.items.length} destinations</span>
+                            </div>
+                          ) : null}
+                        </div>
+                        {!compact ? <ChevronDown className={cx("h-4 w-4 text-white/45 transition", expanded && "rotate-180")} /> : null}
+                      </PressScale>
+
+                      {(expanded || compact) && (
+                        <div className={cx("mt-2 space-y-1", compact ? "" : "pl-1")}>
+                          {group.items.map((item) => {
+                            const active = isActiveHref(item.href);
+                            const ItemIcon = item.icon;
+
+                            return (
+                              <HoverLift key={item.href}>
+                                <Link
+                                  href={item.href}
+                                  onClick={closeMobileIfNeeded}
+                                  className={cx(
+                                    "flex items-center gap-3 rounded-[18px] px-3 py-3 text-sm",
+                                    active ? "bg-white text-slate-950 shadow-sm" : "text-white/64 hover:bg-white/[0.05] hover:text-white",
+                                    compact && "justify-center",
+                                  )}
+                                  title={compact ? item.label : undefined}
+                                >
+                                  <ItemIcon className="h-4 w-4 shrink-0" />
+                                  {!compact ? <span className="font-medium">{item.label}</span> : null}
+                                </Link>
+                              </HoverLift>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </nav>
+            </Stack>
           </div>
         </div>
       </aside>
