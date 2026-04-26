@@ -2,12 +2,43 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Download, ExternalLink, KeyRound, LogOut, RefreshCcw, ShieldCheck, Upload, UserCircle2 } from "lucide-react";
+import {
+  Bell,
+  Bot,
+  BriefcaseBusiness,
+  CreditCard,
+  Download,
+  ExternalLink,
+  KeyRound,
+  Link2,
+  LogOut,
+  Mail,
+  MessageCircleMore,
+  RefreshCcw,
+  Scale,
+  ScrollText,
+  Settings2,
+  ShieldCheck,
+  Upload,
+  UserCircle2,
+  Users2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import { useToast } from "@/components/ToastProvider";
 import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { EmptyState, InlineLoading, PageSkeleton } from "@/components/ui/Feedback";
+import FadeIn from "@/components/ui/FadeIn";
+import FormSection from "@/components/ui/FormSection";
+import HoverLift from "@/components/ui/HoverLift";
+import Inline from "@/components/ui/Inline";
+import MetricCard from "@/components/ui/MetricCard";
+import PageHeader from "@/components/ui/PageHeader";
+import PressScale from "@/components/ui/PressScale";
+import SectionCard from "@/components/ui/SectionCard";
+import Stack from "@/components/ui/Stack";
+import StaggerGroup from "@/components/ui/StaggerGroup";
+import Surface from "@/components/ui/Surface";
 import { fetchJson } from "@/lib/api";
 import {
   clearStoredSession,
@@ -117,11 +148,11 @@ const TIMEZONE_OPTIONS = [
 function getIntegrationStateModel(integration: IntegrationStatus) {
   if (integration.connected) {
     return {
-      label: "Connected",
+      label: "Connected to this workspace",
       note: integration.webhookVerified
-        ? "Damolix has a confirmed live connection for this integration."
-        : "Connected, but webhook confirmation is still missing.",
-      badge: integration.webhookVerified ? "Webhook active" : "Webhook not configured",
+        ? "Connected and ready to support live data flow for this workspace."
+        : "Connected, but webhook setup still needs attention.",
+      badge: integration.webhookVerified ? "Connected" : "Needs webhook setup",
       badgeTone: integration.webhookVerified ? "success" : "warning",
     };
   }
@@ -136,10 +167,57 @@ function getIntegrationStateModel(integration: IntegrationStatus) {
   }
 
   return {
-    label: "Not connected",
-    note: "This workspace has not linked the provider yet.",
-    badge: "Not connected",
+    label: "Available for setup",
+    note: "This workspace can connect the provider when you are ready.",
+    badge: "Available for setup",
     badgeTone: "muted",
+  };
+}
+
+function getAccountStateModel(account: Account | undefined) {
+  if (!account) {
+    return {
+      label: "Not configured yet",
+      note: "This provider is not configured yet.",
+      pill: "Not configured yet",
+      tone: "warning" as const,
+    };
+  }
+
+  if (account.connected) {
+    return {
+      label: "Connected to this workspace",
+      note: "This workspace has an active connection.",
+      pill: "Connected",
+      tone: "success" as const,
+    };
+  }
+
+  const normalized = String(account.status || "").toLowerCase();
+
+  if (normalized.includes("available")) {
+    return {
+      label: "Available for setup",
+      note: "The provider is available and can be connected.",
+      pill: "Provider available",
+      tone: "default" as const,
+    };
+  }
+
+  if (normalized.includes("require")) {
+    return {
+      label: "Requires setup",
+      note: "Provider setup is still missing for this workspace.",
+      pill: "Requires setup",
+      tone: "warning" as const,
+    };
+  }
+
+  return {
+    label: "Not configured yet",
+    note: "This provider is not configured yet.",
+    pill: "Not configured yet",
+    tone: "warning" as const,
   };
 }
 
@@ -346,7 +424,9 @@ export default function SettingsCenter() {
         body: JSON.stringify({ ...inviteForm, workspaceId }),
       },
     );
-    notify(payload.message || "Invitation sent.");
+    const inviteMessage = payload.message || "Invitation sent.";
+    const inviteFailed = /not configured|failed|unable|error/i.test(inviteMessage);
+    notify(inviteMessage, inviteFailed ? "error" : "success");
     setInviteForm({ email: "", role: "member" });
     await Promise.all([refreshWorkspaceState(), loadSettings()]);
   }
@@ -552,6 +632,14 @@ export default function SettingsCenter() {
   const canManageBilling = ["owner", "admin"].includes(currentRole);
   const billing = workspaceState?.currentWorkspace?.billing;
   const usage = workspaceState?.currentWorkspace?.usage;
+  const emailAccount = settingsOverview?.connectedAccounts.find((account) => account.platform === "email");
+  const whatsappAccount = settingsOverview?.connectedAccounts.find((account) => account.platform === "whatsapp");
+  const linkedInAccount = settingsOverview?.connectedAccounts.find((account) => account.platform === "linkedin");
+  const accountStatusCards = [
+    { key: "email", title: "Email", icon: Mail, account: emailAccount },
+    { key: "whatsapp", title: "WhatsApp", icon: MessageCircleMore, account: whatsappAccount },
+    { key: "linkedin", title: "LinkedIn", icon: BriefcaseBusiness, account: linkedInAccount },
+  ];
 
   if (loading && !settingsOverview) {
     return (
