@@ -131,7 +131,9 @@ export type AuthSession = {
 };
 
 const SESSION_KEY = "damolix-auth-session";
+
 const LEGACY_SESSION_KEY = "outreach-auth-session";
+
 const COOKIE_KEY = "damolix_auth_token";
 
 function isBrowser() {
@@ -171,6 +173,7 @@ export function getStoredToken() {
 
 export function resolvePostAuthPath(session: AuthSession | null) {
   if (!session) return "/auth";
+  if (!session.user) return "/auth";
   if (!session.user.onboarding_completed) return "/onboarding";
   return session.dashboardPath || session.user.dashboard_path || "/dashboard";
 }

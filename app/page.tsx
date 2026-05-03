@@ -18,8 +18,16 @@ import {
   X,
 } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
-import { LEGAL_EMAIL, LEGAL_MAILTO, SUPPORT_EMAIL, SUPPORT_MAILTO, SYSTEM_EMAIL } from "@/lib/company";
+import {
+  LEGAL_EMAIL,
+  LEGAL_MAILTO,
+  SUPPORT_EMAIL,
+  SUPPORT_MAILTO,
+  SYSTEM_EMAIL,
+} from "@/lib/company";
 import { getStoredSession, resolvePostAuthPath } from "@/lib/auth";
+
+import BrandMarquee from "@/components/BrandMarquee";
 
 const navLinks = [
   { href: "#platform", label: "Platform" },
@@ -43,41 +51,41 @@ const marqueeBrands = [
 ];
 
 const heroMetrics = [
-  { label: "Pipeline signal captured", value: "4.8M" },
-  { label: "Median action latency", value: "184ms" },
-  { label: "Workspace sync confidence", value: "99.97%" },
+  { label: "Leads processed", value: "4.8M+" },
+  { label: "Average response time", value: "Instant" },
+  { label: "Platform reliability", value: "99.9%" },
 ];
 
 const capabilityCards = [
   {
     icon: Workflow,
-    title: "Revenue workflows that stay operationally coherent",
-    body: "Campaign building, imports, analytics, billing, permissions, and channel diagnostics all resolve against backend truth instead of drifting out of sync.",
+    title: "Workflows that just work",
+    body: "Create campaigns, manage leads, and track results without juggling multiple tools.",
   },
   {
     icon: Bot,
-    title: "AI that respects product controls",
-    body: "Suggestions, openers, and campaign assistance follow workspace limits, approval settings, and audit visibility so operators can trust the system.",
+    title: "Smart assistance built in",
+    body: "Get intelligent suggestions to improve your outreach while staying in control of your messaging.",
   },
   {
     icon: ShieldCheck,
-    title: "Enterprise-grade admin visibility",
-    body: "Admins can see users, plans, billing country and currency, verification status, signups, support load, workspaces, and platform analytics in one place.",
+    title: "Full visibility for your team",
+    body: "Track activity, manage users, and understand performance from one clear dashboard.",
   },
 ];
 
 const storyRows = [
   {
     title: "Launch and govern outreach from one command layer",
-    copy: "Damolix replaces fragmented workflow tooling with a unified revenue operating system built for campaign operators, agency teams, and platform admins.",
+    copy: "Stop switching between tools. Damolix brings everything together so your team can focus on results.",
   },
   {
-    title: "Move faster without sacrificing trust",
-    copy: "Auth, onboarding, billing, integrations, diagnostics, analytics, and admin surfaces now feel like one premium product instead of a stitched template.",
+    title: "Move fast with confidence",
+    copy: "From signup to scaling your workflow, everything feels simple, fast, and reliable.",
   },
   {
-    title: "Give every team a clearer control center",
-    copy: "Leadership sees commercial health, operators see execution detail, and admins see risk, access, and user movement without leaving the product.",
+    title: "Clarity for every team",
+    copy: "Everyone sees what matters — from performance insights to daily activity.",
   },
 ];
 
@@ -95,7 +103,7 @@ const pricingTiers = [
   },
   {
     name: "Growth",
-    price: "$49",
+    price: "$9",
     summary: "For operating revenue teams with real process rigor.",
     featured: true,
     points: [
@@ -120,24 +128,24 @@ const pricingTiers = [
 
 const faqItems = [
   {
-    question: "What is Damolix built for?",
+    question: "What is Damolix used for?",
     answer:
-      "Damolix is a revenue operations product for teams that need campaigns, lead workflows, integrations, billing, analytics, onboarding, and admin visibility to feel like one coherent system.",
+      "Damolix helps you manage campaigns, leads, and team workflows in one place so you can grow faster without switching tools.",
   },
   {
-    question: "Does it support platform-level administration?",
+    question: "Can my team use it together?",
     answer:
-      "Yes. Platform admins can access admin-only overview, user, and activity routes with RBAC protection on both backend and frontend.",
+      "Yes. Damolix is built for teams, making it easy to collaborate, manage access, and stay aligned.",
   },
   {
-    question: "How does verification and password recovery behave?",
+    question: "Is my data secure?",
     answer:
-      "Verification is single-method at a time and never exposes codes in the UI. Recovery and provider availability are surfaced truthfully based on live backend capability.",
+      "Absolutely. We use modern security practices to keep your data safe and your account protected.",
   },
   {
-    question: "Can agencies manage multiple workspaces?",
+    question: "Can I scale as I grow?",
     answer:
-      "Yes. Workspace switching, billing state, invite flow, admin metrics, and activity surfaces are wired into the product shell for multi-client use cases.",
+      "Yes. Whether you're just starting or managing multiple clients, Damolix scales with your needs.",
   },
 ];
 
@@ -262,13 +270,13 @@ export default function HomePage() {
             Premium workflow infrastructure for modern revenue teams
           </div>
           <h1 className="mt-7 text-[clamp(2.6rem,5.6vw,5rem)] font-black tracking-[-0.055em] text-slate-950">
-            One control center for campaigns, insights, trust, and growth.
+            Grow faster with a smarter way to run your outreach and
+            operations.{" "}
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-9 text-slate-600">
-            Damolix unifies outreach execution, lead operations, onboarding,
-            analytics, billing, diagnostics, and admin visibility into a product
-            that feels investor-ready and operator-trustworthy from the first
-            click.
+            Manage campaigns, leads, analytics, and team workflows in one simple
+            platform built to help you scale faster without the usual
+            complexity.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -276,11 +284,11 @@ export default function HomePage() {
               href={session ? signedInPath : "/auth?mode=signup"}
               className="damolix-button-primary"
             >
-              {session ? "Go to workspace" : "Start free trial"}
+              {session ? "Go to workspace" : "Get started for free"}
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link href="/auth?mode=login" className="damolix-button-secondary">
-              Explore the live product
+              See how it works
               <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
@@ -306,16 +314,16 @@ export default function HomePage() {
             <div className="overflow-hidden rounded-[1.8rem] border border-white/70 bg-[linear-gradient(145deg,_rgba(255,255,255,0.82),_rgba(241,245,255,0.78))] p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="damolix-eyebrow">Live command layer</p>
+                  <p className="damolix-eyebrow">Your workspace overview</p>
                   <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950">
-                    Damolix operator cockpit
+                    Your control center
                   </h2>
                   <p className="mt-3 max-w-lg text-sm leading-7 text-slate-600">
-                    High-trust execution across campaigns, onboarding, workspace
-                    controls, diagnostics, and admin insight.
+                    Everything you need to manage campaigns, track performance,
+                    and stay in control — all in one place.
                   </p>
                 </div>
-                <span className="damolix-pill-dark">Backend synced</span>
+                <span className="damolix-pill-dark">Always up to date</span>
               </div>
 
               <div className="mt-6 grid gap-4">
@@ -411,24 +419,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section
-        id="proof"
-        className="border-y border-slate-200/70 bg-white/72 py-6"
-      >
-        <div className="mx-auto max-w-7xl overflow-hidden px-4 sm:px-6 lg:px-10">
-          <div className="brand-marquee-track flex min-w-max items-center gap-4">
-            {[...marqueeBrands, ...marqueeBrands].map((brand, index) => (
-              <div
-                key={`${brand}-${index}`}
-                className="rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-800 shadow-sm"
-              >
-                {brand}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
+      <div className="relative z-10">
+        <BrandMarquee />
+      </div>
       <section
         id="platform"
         className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-10"
@@ -437,7 +430,7 @@ export default function HomePage() {
           <div>
             <p className="damolix-eyebrow">Platform narrative</p>
             <h2 className="mt-4 text-5xl font-black tracking-[-0.06em] text-slate-950">
-              A stronger rhythm from first impression to daily operation.
+              From first click to daily growth — everything flows smoothly.{" "}
             </h2>
           </div>
           <div className="grid gap-4">
@@ -466,18 +459,18 @@ export default function HomePage() {
         <div className="grid gap-5 lg:grid-cols-3">
           {[
             {
-              title: "Refined onboarding",
-              body: "Complete country coverage, sensible billing currency adaptation, clean verification controls, and trustworthy auth UI.",
+              title: "Smooth onboarding",
+              body: "Get started quickly with a simple, guided setup that works wherever you are.",
               accent: "from-[#fff0bf] to-white",
             },
             {
-              title: "Premium admin visibility",
-              body: "A real control-center look for metrics, signups, verification health, plans, country distribution, and support volume.",
+              title: "Clear team insights",
+              body: "Understand your team, performance, and growth from one clean dashboard.",
               accent: "from-[#dce6ff] to-white",
             },
             {
-              title: "Enterprise-grade product shell",
-              body: "A more valuable-feeling sidebar, stronger hierarchy, better cards, richer empty states, and better table readability.",
+              title: "Built for scale",
+              body: "A clean, modern interface designed to help you stay focused and productive.",
               accent: "from-[#dffbf3] to-white",
             },
           ].map((item) => (
@@ -503,12 +496,11 @@ export default function HomePage() {
               Pricing
             </p>
             <h2 className="mt-4 text-5xl font-black tracking-[-0.06em]">
-              Designed for teams that care how the product feels as much as what
-              it does.
+              Simple pricing that grows with your team.
             </h2>
             <p className="mt-5 text-base leading-8 text-white/70">
-              Choose the level of workspace sophistication you need today, then
-              scale into deeper operational visibility and platform governance.
+              Start small, scale as you grow, and unlock more power when you
+              need it.
             </p>
           </div>
 
@@ -621,13 +613,11 @@ export default function HomePage() {
             <div>
               <p className="damolix-eyebrow">Ready to move</p>
               <h2 className="mt-4 text-5xl font-black tracking-[-0.06em] text-slate-950">
-                Make Damolix feel like the premium operating layer your team
-                expects.
+                Ready to simplify how your team works?
               </h2>
               <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600">
-                Start with the live auth and onboarding flows, move into the
-                product shell, and operate campaigns, analytics, billing, and
-                admin visibility from one polished system.
+                Create your account, set up your workspace, and start running
+                campaigns in minutes.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
@@ -655,7 +645,11 @@ export default function HomePage() {
                 </a>
               </div>
               <p className="mt-3 text-sm text-slate-500">
-                Automated system emails are sent from <span className="font-semibold text-slate-700">{SYSTEM_EMAIL}</span>.
+                Automated system emails are sent from{" "}
+                <span className="font-semibold text-slate-700">
+                  {SYSTEM_EMAIL}
+                </span>
+                .
               </p>
             </div>
             <div className="damolix-surface-dark">
@@ -663,16 +657,13 @@ export default function HomePage() {
                 {[
                   [
                     "Product",
-                    "Landing, auth, onboarding, app shell, analytics, campaigns, leads, settings, and admin are all part of one coherent Damolix identity.",
+                    "Everything you need to run and grow your workflow in one place.",
                   ],
                   [
                     "Trust",
-                    "No dead buttons, truthful provider states, stronger contrast, and real route wiring across the product.",
+                    "A reliable experience you can depend on every time you use it.",
                   ],
-                  [
-                    "Reach",
-                    "Support, legal, diagnostics, and control-center pages are visible and connected rather than hidden or treated as afterthoughts.",
-                  ],
+                  ["Support", "Help is always available when you need it."],
                 ].map(([title, body]) => (
                   <div
                     key={title}

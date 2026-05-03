@@ -2,130 +2,138 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, CircleOff, RefreshCcw, ShieldCheck, TriangleAlert, Wifi } from "lucide-react";
+
+import {
+  CheckCircle2,
+  CircleOff,
+  RefreshCcw,
+  TriangleAlert,
+  PlugZap,
+} from "lucide-react";
+
 import AppShell from "@/components/AppShell";
 import { fetchJson } from "@/lib/api";
+import { getStoredSession } from "@/lib/auth";
 
 type IntegrationStatus = {
   platform: string;
   label: string;
   connected: boolean;
   ready: boolean;
-  status: string;
-  accountId: string | null;
-  businessId: string | null;
   webhookVerified: boolean;
   lastWebhookAt: string | null;
   lastSuccessfulSyncAt: string | null;
-  troubleshooting: string[];
 };
 
 type StatusPayload = {
-  brand: string;
   integrations: IntegrationStatus[];
 };
 
 type TestResult = {
   ok?: boolean;
-  platform?: string;
   message?: string;
-  details?: unknown;
 };
 
 function formatDate(value: string | null) {
-  if (!value) return "No successful sync yet";
+  if (!value) return "No activity yet";
   return new Date(value).toLocaleString();
 }
 
-function getStateModel(integration: IntegrationStatus) {
-  if (integration.connected) {
+function resolveState(integration: IntegrationStatus) {
+  if (integration.connected && integration.webhookVerified)
     return {
       label: "Connected",
-      note: integration.webhookVerified
-        ? "Damolix has a confirmed live connection for this integration."
-        : "The integration is connected, but Damolix is still waiting on webhook confirmation.",
-      badge: integration.webhookVerified ? "Webhook active" : "Webhook not configured",
-      badgeTone: integration.webhookVerified ? "success" : "warning",
+      tone: "success",
+      description: "Live connection verified and receiving events.",
     };
-  }
 
-  if (!integration.ready) {
+  if (integration.connected)
     return {
-      label: "Requires setup",
-      note: "Provider credentials or app configuration are missing, so Damolix cannot connect yet.",
-      badge: "Requires setup",
-      badgeTone: "muted",
+      label: "Connected (pending verification)",
+      tone: "warning",
+      description:
+        "Connection established. Waiting for webhook confirmation.",
     };
-  }
+
+  if (integration.ready)
+    return {
+      label: "Ready to connect",
+      tone: "muted",
+      description:
+        "Provider available. Connect this workspace to activate.",
+    };
 
   return {
-    label: "Not connected",
-    note: "Damolix can connect to this provider, but no live account has been linked for this workspace yet.",
-    badge: "Not connected",
-    badgeTone: "muted",
+    label: "Setup required",
+    tone: "muted",
+    description:
+      "Provider configuration must be completed before connecting.",
   };
 }
 
 export default function IntegrationsPage() {
-  const [status, setStatus] = useState<StatusPayload | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [testing, setTesting] = useState<string | null>(null);
-  const [results, setResults] = useState<Record<string, TestResult>>({});
-  const [whatsAppForm, setWhatsAppForm] = useState({ to: "", message: "Damolix test message" });
+  const session = getStoredSession();
+  const isPlatformAdmin = session?.user?.role === "platform_admin";
+
+  const [status, setStatus] =
+    useState<StatusPayload | null>(null);
+
+  const [testing, setTesting] =
+    useState<string | null>(null);
+
+  const [results, setResults] =
+    useState<Record<string, TestResult>>({});
+
+  const [error, setError] =
+    useState<string | null>(null);
 
   async function loadStatus() {
-    const payload = await fetchJson<StatusPayload>("/integrations/meta/status");
-    setStatus(payload);
+    const payload =
+      await fetchJson<StatusPayload>(
+        "/integrations/meta/status"
+      );
+
+    const sorted = payload.integrations.sort(
+      (a, b) =>
+        Number(b.connected) - Number(a.connected)
+    );
+
+    setStatus({ integrations: sorted });
   }
 
   useEffect(() => {
-    loadStatus().catch((loadError) => setError(loadError.message));
+    loadStatus().catch((e) =>
+      setError(e.message)
+    );
   }, []);
 
-  async function testPlatform(platform: string) {
-    setTesting(platform);
-    setError(null);
-    try {
-      const path =
-        platform === "whatsapp"
-          ? "/integrations/meta/test"
-          : `/integrations/${platform}/test`;
-      const payload = await fetchJson<{ results?: TestResult[] } & TestResult>(path, { method: "POST" });
-      if (platform === "whatsapp" && payload.results) {
-        const item = payload.results.find((result) => result.platform === "whatsapp");
-        if (item) setResults((current) => ({ ...current, whatsapp: item }));
-      } else {
-        setResults((current) => ({ ...current, [platform]: payload }));
-      }
-      await loadStatus();
-    } catch (testError) {
-      setResults((current) => ({
-        ...current,
-        [platform]: { ok: false, platform, message: testError instanceof Error ? testError.message : "Connection test failed." },
-      }));
-    } finally {
-      setTesting(null);
-    }
-  }
+  async function testConnection(platform: string) {
+    if (!isPlatformAdmin) return;
 
-  async function sendWhatsAppTest(event: FormEvent) {
-    event.preventDefault();
-    setTesting("whatsapp-message");
+    setTesting(platform);
+
     try {
-      const payload = await fetchJson<TestResult>("/integrations/whatsapp/test-message", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(whatsAppForm),
-      });
-      setResults((current) => ({ ...current, "whatsapp-message": payload }));
+      const payload =
+        await fetchJson<TestResult>(
+          `/integrations/${platform}/test`,
+          { method: "POST" }
+        );
+
+      setResults((prev) => ({
+        ...prev,
+        [platform]: payload,
+      }));
+
       await loadStatus();
-    } catch (sendError) {
-      setResults((current) => ({
-        ...current,
-        "whatsapp-message": {
+    } catch (e) {
+      setResults((prev) => ({
+        ...prev,
+        [platform]: {
           ok: false,
-          platform: "whatsapp",
-          message: sendError instanceof Error ? sendError.message : "Test message failed.",
+          message:
+            e instanceof Error
+              ? e.message
+              : "Test failed",
         },
       }));
     } finally {
@@ -134,168 +142,180 @@ export default function IntegrationsPage() {
   }
 
   const subtitle = useMemo(
-    () => "Live Meta connection status, webhook verification, and platform sanity checks without exposing callback secrets or token previews.",
-    [],
+    () =>
+      "Connect communication channels and providers to activate campaign delivery, automation triggers, and sync telemetry.",
+    []
   );
 
-  function resolveActionState(integration: IntegrationStatus) {
-    if (integration.connected) {
-      return { label: "Disconnect", kind: "disconnect" as const, disabled: false };
-    }
-    if (!integration.ready) {
-      return { label: "Requires provider setup", kind: "unavailable" as const, disabled: true };
-    }
-    return { label: "Connect in settings", kind: "connect" as const, disabled: false };
-  }
-
-  async function disconnectPlatform(platform: string) {
-    setTesting(`disconnect-${platform}`);
-    setError(null);
-    try {
-      await fetchJson(`/integrations/meta/${platform}/disconnect`, { method: "POST" });
-      await loadStatus();
-    } catch (disconnectError) {
-      setError(disconnectError instanceof Error ? disconnectError.message : "Disconnect failed.");
-    } finally {
-      setTesting(null);
-    }
-  }
+  const connectedCount =
+    status?.integrations.filter(
+      (i) => i.connected
+    ).length ?? 0;
 
   return (
     <AppShell
-      title="Meta Integrations"
+      title="Integrations"
       subtitle={subtitle}
-      actions={(
+      actions={
         <button
-          type="button"
-          onClick={() => loadStatus().catch((loadError) => setError(loadError.message))}
-          className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white"
+          onClick={() =>
+            loadStatus().catch((e) =>
+              setError(e.message)
+            )
+          }
+          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white"
         >
-          <RefreshCcw className="h-4 w-4" />
-          Refresh
+          <RefreshCcw size={16} />
+          Refresh status
         </button>
-      )}
+      }
     >
-      {error ? <div className="mb-6 rounded-3xl border border-rose-200 bg-rose-50 p-4 text-rose-700">{error}</div> : null}
+      {/* GLOBAL STATUS HEADER */}
+
+      <div className="mb-6 flex items-center gap-3 rounded-2xl border bg-white px-5 py-4 shadow-sm">
+        <PlugZap className="h-5 w-5 text-slate-700" />
+
+        <div>
+          <div className="text-sm font-semibold">
+            {connectedCount} active connection
+            {connectedCount !== 1 && "s"}
+          </div>
+
+          <div className="text-xs text-slate-500">
+            Integrations enable campaign delivery
+            and automation triggers.
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-600">
+          {error}
+        </div>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-2">
         {status?.integrations.map((integration) => {
-          const actionState = resolveActionState(integration);
-          const stateModel = getStateModel(integration);
+          const state = resolveState(integration);
+
           return (
-          <section key={integration.platform} className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">{integration.label}</p>
-                <h2 className="mt-2 text-2xl font-black text-slate-950">{stateModel.label}</h2>
-                <p className="mt-2 max-w-xl text-sm leading-7 text-slate-700">{stateModel.note}</p>
-              </div>
-              <div className="flex flex-col items-end gap-3">
-                <div className={`inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-xs font-semibold ${
-                  stateModel.badgeTone === "success"
-                    ? "bg-emerald-100 text-emerald-700"
-                    : stateModel.badgeTone === "warning"
-                      ? "bg-amber-100 text-amber-700"
-                      : "bg-slate-100 text-slate-700"
-                }`}>
-                  {stateModel.badgeTone === "success" ? <CheckCircle2 className="h-4 w-4" /> : stateModel.badgeTone === "warning" ? <TriangleAlert className="h-4 w-4" /> : <CircleOff className="h-4 w-4" />}
-                  {stateModel.badge}
+            <section
+              key={integration.platform}
+              className="rounded-2xl border bg-white p-6 shadow-sm"
+            >
+              {/* HEADER */}
+
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="text-xs uppercase tracking-wide text-slate-400">
+                    {integration.label}
+                  </div>
+
+                  <div className="mt-1 text-xl font-semibold">
+                    {state.label}
+                  </div>
+
+                  <div className="mt-2 text-sm text-slate-600">
+                    {state.description}
+                  </div>
                 </div>
-                {actionState.kind === "disconnect" ? (
+
+                <div>
+                  {state.tone === "success" ? (
+                    <CheckCircle2 className="text-emerald-600" />
+                  ) : state.tone === "warning" ? (
+                    <TriangleAlert className="text-amber-500" />
+                  ) : (
+                    <CircleOff className="text-slate-400" />
+                  )}
+                </div>
+              </div>
+
+              {/* TELEMETRY */}
+
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <div className="text-xs uppercase text-slate-400">
+                    Last sync
+                  </div>
+
+                  <div className="mt-1 font-medium">
+                    {formatDate(
+                      integration.lastSuccessfulSyncAt
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <div className="text-xs uppercase text-slate-400">
+                    Webhook activity
+                  </div>
+
+                  <div className="mt-1 font-medium">
+                    {formatDate(
+                      integration.lastWebhookAt
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* ACTIONS */}
+
+              <div className="mt-5 flex items-center gap-3">
+                {!integration.connected &&
+                  integration.ready && (
+                    <Link
+                      href="/settings"
+                      className="rounded-xl border px-4 py-2 text-sm font-semibold"
+                    >
+                      Connect
+                    </Link>
+                  )}
+
+                {isPlatformAdmin ? (
                   <button
-                    type="button"
-                    onClick={() => disconnectPlatform(integration.platform)}
-                    disabled={testing === `disconnect-${integration.platform}`}
-                    className="rounded-2xl border border-rose-300 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
+                    onClick={() =>
+                      testConnection(
+                        integration.platform
+                      )
+                    }
+                    disabled={
+                      testing ===
+                      integration.platform
+                    }
+                    className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
                   >
-                    {testing === `disconnect-${integration.platform}` ? "Disconnecting…" : actionState.label}
+                    {testing ===
+                    integration.platform
+                      ? "Testing…"
+                      : "Test connection"}
                   </button>
-                ) : actionState.kind === "connect" ? (
-                  <Link href="/settings" className="rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:border-slate-400">
-                    {actionState.label}
-                  </Link>
                 ) : (
-                  <button type="button" disabled className="rounded-2xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-500">
-                    {actionState.label}
-                  </button>
+                  <span className="text-xs text-slate-400">
+                    Admin access required
+                  </span>
                 )}
               </div>
-            </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl bg-slate-50 p-4">
-                <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Connection health</p>
-                <p className="mt-2 font-semibold text-slate-950">{integration.connected ? "Live workspace connection" : integration.ready ? "Ready to connect" : "Setup incomplete"}</p>
-                <p className="mt-2 text-sm text-slate-700">{integration.connected ? "Damolix has received enough backend evidence to treat this integration as connected." : integration.ready ? "The provider is available, but this workspace has not linked it yet." : "Provider setup must be completed before users can connect it."}</p>
-              </div>
-              <div className="rounded-2xl bg-slate-50 p-4">
-                <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Last Sync</p>
-                <p className="mt-2 font-semibold text-slate-950">{formatDate(integration.lastSuccessfulSyncAt)}</p>
-                <p className="mt-2 text-sm text-slate-700">{integration.lastWebhookAt ? `Most recent webhook: ${formatDate(integration.lastWebhookAt)}` : "No webhook activity has been confirmed for this workspace yet."}</p>
-              </div>
-            </div>
+              {/* TEST RESULT */}
 
-            <div className="mt-5 rounded-2xl border border-slate-200 p-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <Wifi className="h-4 w-4" />
-                Live connection check
-              </div>
-              <p className="mt-2 text-sm text-slate-700">
-                Damolix only surfaces backend-confirmed state here. Secrets and provider tokens stay server-side.
-              </p>
-              <button
-                type="button"
-                onClick={() => testPlatform(integration.platform)}
-                disabled={testing === integration.platform}
-                className="mt-4 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                {testing === integration.platform ? "Testing…" : "Test connection"}
-              </button>
-              {results[integration.platform]?.message ? (
-                <p className={`mt-3 text-sm ${results[integration.platform]?.ok === false ? "text-rose-600" : "text-emerald-700"}`}>
-                  {results[integration.platform]?.message}
-                </p>
-              ) : null}
-            </div>
-
-            {integration.platform === "whatsapp" ? (
-              <form className="mt-5 rounded-2xl border border-slate-200 p-4" onSubmit={sendWhatsAppTest}>
-                <p className="text-sm font-semibold text-slate-900">Send a live WhatsApp test message</p>
-                <div className="mt-3 grid gap-3">
-                  <input
-                    className="rounded-2xl border border-slate-200 px-4 py-3"
-                    placeholder="Recipient phone number"
-                    value={whatsAppForm.to}
-                    onChange={(event) => setWhatsAppForm((current) => ({ ...current, to: event.target.value }))}
-                  />
-                  <textarea
-                    className="min-h-24 rounded-2xl border border-slate-200 px-4 py-3"
-                    value={whatsAppForm.message}
-                    onChange={(event) => setWhatsAppForm((current) => ({ ...current, message: event.target.value }))}
-                  />
-                  <button
-                    type="submit"
-                    disabled={testing === "whatsapp-message"}
-                    className="rounded-2xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700 disabled:opacity-60"
-                  >
-                    {testing === "whatsapp-message" ? "Sending…" : "Send test message"}
-                  </button>
-                  {results["whatsapp-message"]?.message ? (
-                    <p className={`text-sm ${results["whatsapp-message"]?.ok === false ? "text-rose-600" : "text-emerald-700"}`}>
-                      {results["whatsapp-message"]?.message}
-                    </p>
-                  ) : null}
+              {results[integration.platform]
+                ?.message && (
+                <div
+                  className={`mt-4 text-sm ${
+                    results[integration.platform]
+                      ?.ok === false
+                      ? "text-rose-600"
+                      : "text-emerald-600"
+                  }`}
+                >
+                  {
+                    results[integration.platform]
+                      ?.message
+                  }
                 </div>
-              </form>
-            ) : null}
-
-            {!integration.connected && integration.ready ? (
-              <div className="mt-5 rounded-2xl bg-slate-50 p-4">
-                <p className="text-sm font-semibold text-slate-950">Next step</p>
-                <p className="mt-2 text-sm leading-7 text-slate-700">Open Settings to finish the provider connection for this workspace. Damolix will keep this state as not connected until the backend confirms a real link.</p>
-              </div>
-            ) : null}
-          </section>
+              )}
+            </section>
           );
         })}
       </div>
