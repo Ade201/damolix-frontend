@@ -101,6 +101,7 @@ export function MetricTile({
   value: string | number;
   note?: string;
   icon?: LucideIcon;
+  accent?: string;
 }) {
   return (
     <div className="rounded-lg border border-neutral-200 bg-white px-5 py-4">
