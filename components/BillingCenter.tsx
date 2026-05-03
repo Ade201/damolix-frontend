@@ -74,8 +74,9 @@ function formatDate(value: string | null) {
 export default function BillingCenter() {
   const { showToast } = useToast();
 
-  const [plansPayload, setPlansPayload] =
-    useState<BillingPlansPayload | null>(null);
+  const [plansPayload, setPlansPayload] = useState<BillingPlansPayload | null>(
+    null,
+  );
 
   const [statusPayload, setStatusPayload] =
     useState<BillingStatusPayload | null>(null);
@@ -85,8 +86,9 @@ export default function BillingCenter() {
 
   const [selectedPlan, setSelectedPlan] = useState("starter");
 
-  const [billingCycle, setBillingCycle] =
-    useState<"monthly" | "yearly">("monthly");
+  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
+    "monthly",
+  );
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
@@ -97,9 +99,11 @@ export default function BillingCenter() {
 
     try {
       const [plans, status, providers] = await Promise.all([
-        fetchJson("/billing/plans"),
-        fetchJson("/billing/subscription-status"),
-        fetchJson("/billing/payment-methods"),
+        fetchJson("/billing/plans") as Promise<BillingPlansPayload>,
+        fetchJson(
+          "/billing/subscription-status",
+        ) as Promise<BillingStatusPayload>,
+        fetchJson("/billing/payment-methods") as Promise<PaymentMethodsPayload>,
       ]);
 
       setPlansPayload(plans);
@@ -118,7 +122,7 @@ export default function BillingCenter() {
         tone: "error",
         title: "Billing load failed",
         description: "Unable to load billing workspace.",
-      })
+      }),
     );
   }, []);
 
@@ -139,7 +143,7 @@ export default function BillingCenter() {
     setBusyAction(provider);
 
     try {
-      const payload = await fetchJson("/billing/checkout", {
+      const payload = (await fetchJson("/billing/checkout", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -150,7 +154,10 @@ export default function BillingCenter() {
           billing_cycle: billingCycle,
           currency: plansPayload?.currency,
         }),
-      });
+      })) as {
+        checkoutUrl?: string;
+        message?: string;
+      };
 
       if (payload.checkoutUrl) {
         window.location.href = payload.checkoutUrl;
@@ -197,11 +204,9 @@ export default function BillingCenter() {
       actions={<ToolbarButton onClick={loadPage}>Refresh</ToolbarButton>}
     >
       <div className="space-y-6">
-
         {/* STATUS STRIP */}
 
         <div className="grid gap-4 md:grid-cols-4">
-
           <MetricTile
             label="Plan"
             value={statusPayload.current_plan_label}
@@ -225,14 +230,11 @@ export default function BillingCenter() {
             value={statusPayload.provider || "Not set"}
             icon={Wallet}
           />
-
         </div>
-
 
         {/* PLAN SELECTOR */}
 
         <SurfaceCard>
-
           <ShellSection
             eyebrow="Subscription"
             title="Workspace plan"
@@ -240,9 +242,7 @@ export default function BillingCenter() {
           />
 
           <div className="grid gap-3 lg:grid-cols-2">
-
             {plansPayload.plans.map((plan) => {
-
               const price =
                 billingCycle === "yearly"
                   ? plan.billingCycles.yearly.formatted
@@ -265,27 +265,18 @@ export default function BillingCenter() {
                     {plan.name}
                   </p>
 
-                  <p className="mt-1 text-2xl font-semibold">
-                    {price}
-                  </p>
+                  <p className="mt-1 text-2xl font-semibold">{price}</p>
 
-                  <p className="mt-2 text-sm opacity-70">
-                    {plan.description}
-                  </p>
-
+                  <p className="mt-2 text-sm opacity-70">{plan.description}</p>
                 </button>
               );
             })}
-
           </div>
-
         </SurfaceCard>
-
 
         {/* CHECKOUT PROVIDERS */}
 
         <SurfaceCard>
-
           <ShellSection
             eyebrow="Checkout"
             title="Choose payment provider"
@@ -293,17 +284,13 @@ export default function BillingCenter() {
           />
 
           <div className="grid gap-3 md:grid-cols-2">
-
             {checkoutProviderOrder.map((providerCode) => {
-
-              const provider =
-                providersPayload.providers.find(
-                  (p) => p.code === providerCode
-                );
+              const provider = providersPayload.providers.find(
+                (p) => p.code === providerCode,
+              );
 
               const disabled =
-                !provider?.available ||
-                busyAction === providerCode;
+                !provider?.available || busyAction === providerCode;
 
               return (
                 <button
@@ -318,35 +305,21 @@ export default function BillingCenter() {
                   }`}
                 >
                   <div className="flex items-center justify-between">
-
                     <span className="font-medium">
                       {busyAction === providerCode
                         ? "Opening checkout…"
                         : `Pay with ${provider?.label}`}
                     </span>
 
-                    <Pill
-                      tone={
-                        provider?.available
-                          ? "success"
-                          : "warning"
-                      }
-                    >
-                      {provider?.available
-                        ? "Available"
-                        : "Not configured"}
+                    <Pill tone={provider?.available ? "success" : "warning"}>
+                      {provider?.available ? "Available" : "Not configured"}
                     </Pill>
-
                   </div>
-
                 </button>
               );
             })}
-
           </div>
-
         </SurfaceCard>
-
       </div>
     </AppShell>
   );
