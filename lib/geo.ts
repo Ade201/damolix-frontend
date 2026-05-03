@@ -13,7 +13,7 @@ type RawDialCodeOption = {
   label: string;
   countryCode: string;
 };
-import * as geoCatalog from "@/shared/geoCatalog";
+import * as geoCatalog from "../shared/geoCatalog";
 const geoCatalogApi = geoCatalog as {
   COUNTRY_OPTIONS: RawCountryOption[];
   DIAL_CODE_OPTIONS: RawDialCodeOption[];

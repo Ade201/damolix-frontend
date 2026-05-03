@@ -23,7 +23,7 @@ import {
 } from "@/lib/platforms";
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-import { validateCampaignInput } from "@/shared/contracts.js";
+import { validateCampaignInput } from "../../shared/contracts.js";
 
 type Step = {
   step_order: number;

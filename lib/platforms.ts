@@ -8,7 +8,7 @@ import {
   Send,
 } from "lucide-react";
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-import { getPlatformDefinition, getSupportedPlatformList } from "@/shared/platforms.js";
+import { getPlatformDefinition, getSupportedPlatformList } from "../shared/platforms.js";
 
 const iconMap: Record<string, LucideIcon> = {
   linkedin: SquareArrowOutUpRight,
