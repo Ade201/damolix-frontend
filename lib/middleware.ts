@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifySession } from "@/lib/session";
+import { verifySession } from "../../src/lib/session";
 
 export function middleware(req: NextRequest) {
   const token =

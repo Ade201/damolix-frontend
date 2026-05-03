@@ -44,7 +44,7 @@
     "**/*.mts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
-  ],
+, "../src/lib/session.ts"  ],
 
   "exclude": ["node_modules"]
 }
