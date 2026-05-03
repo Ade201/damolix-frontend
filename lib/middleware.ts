@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifySession } from "../../src/lib/session";
 
 export function middleware(req: NextRequest) {
   const token =
@@ -12,13 +11,6 @@ export function middleware(req: NextRequest) {
     );
   }
 
-  const session = verifySession(token);
-
-  if (!session) {
-    return NextResponse.redirect(
-      new URL("/auth?mode=login", req.url)
-    );
-  }
 
   return NextResponse.next();
 }
