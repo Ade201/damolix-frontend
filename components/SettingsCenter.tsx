@@ -3,9 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Mail,
-  MessageCircleMore,
-  BriefcaseBusiness,
   RefreshCcw,
   ExternalLink,
   Upload,
@@ -14,15 +11,10 @@ import {
   Download,
   KeyRound,
 } from "lucide-react";
-
-import { useSearchParams } from "next/navigation";
-
-import { useRouter } from "next/navigation";
-
+import { useSearchParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import { useToast } from "@/components/ToastProvider";
 import { EmptyState, PageSkeleton } from "@/components/ui/Feedback";
-
 import { fetchJson } from "@/lib/api";
 import {
   clearStoredSession,
@@ -32,13 +24,9 @@ import {
   type WorkspaceContext,
   type WorkspaceSummary,
 } from "@/lib/auth";
-
 import { listPlatforms } from "@/lib/platforms";
 
-/* -------------------------------------------------- */
 /* TYPES */
-/* -------------------------------------------------- */
-
 type Account = {
   platform: string;
   label: string;
@@ -62,54 +50,33 @@ type SettingsOverview = {
   };
 };
 
-/* -------------------------------------------------- */
-/* COMPONENT */
-/* -------------------------------------------------- */
-
 export default function SettingsCenter() {
-  const SearchParams = useSearchParams();
+  const searchParams = useSearchParams(); // fixed naming
   const router = useRouter();
   const { showToast } = useToast();
 
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
-
   const platforms = useMemo(() => listPlatforms(), []);
 
-  const [settingsOverview, setSettingsOverview] =
-    useState<SettingsOverview | null>(null);
-
-  const [workspaceState, setWorkspaceState] = useState<WorkspacePayload | null>(
-    null,
-  );
-
+  const [settingsOverview, setSettingsOverview] = useState<SettingsOverview | null>(null);
+  const [workspaceState, setWorkspaceState] = useState<WorkspacePayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  /* -------------------------------------------------- */
-  /* ROLE PERMISSIONS */
-  /* -------------------------------------------------- */
-
   const role = workspaceState?.currentWorkspace?.workspace?.role || "viewer";
-
   const isAdmin = role === "owner" || role === "admin";
-
-  /* -------------------------------------------------- */
-  /* LOAD PAGE */
-  /* -------------------------------------------------- */
 
   async function loadPage() {
     try {
       setRefreshing(true);
 
       const workspace = await fetchJson<WorkspacePayload>("/workspaces");
-
       const overview = await fetchJson<SettingsOverview>("/settings/overview");
 
       setWorkspaceState(workspace);
       setSettingsOverview(overview);
 
       const stored = getStoredSession();
-
       if (stored) {
         persistSession({
           ...stored,
@@ -131,74 +98,42 @@ export default function SettingsCenter() {
 
   useEffect(() => {
     loadPage();
-  }, [SearchParams]);
-
-  /* -------------------------------------------------- */
-  /* LOGOUT */
-  /* -------------------------------------------------- */
+  }, []); // ✅ fixed (no dependency on searchParams)
 
   async function logout() {
     try {
-      await fetchJson("/auth/logout", {
-        method: "POST",
-      });
+      await fetchJson("/auth/logout", { method: "POST" });
     } catch {}
-
     clearStoredSession();
     router.replace("/auth");
   }
-
-  /* -------------------------------------------------- */
-  /* AVATAR */
-  /* -------------------------------------------------- */
 
   async function uploadAvatar(file: File | null) {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      showToast({
-        tone: "error",
-        title: "Invalid image file",
-      });
+      showToast({ tone: "error", title: "Invalid image file" });
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      showToast({
-        tone: "error",
-        title: "Image must be under 2MB",
-      });
+      showToast({ tone: "error", title: "Image must be under 2MB" });
       return;
     }
 
-    showToast({
-      tone: "success",
-      title: "Avatar ready to save",
-    });
+    showToast({ tone: "success", title: "Avatar ready to save" });
   }
-
-  /* -------------------------------------------------- */
-  /* CONNECT SOCIAL */
-  /* -------------------------------------------------- */
 
   async function connectPlatform(platform: string) {
     try {
       const workspaceId = workspaceState?.currentWorkspace?.workspace?.id;
-
       const API = process.env.NEXT_PUBLIC_API_BASE_URL;
 
       window.location.href = `${API}/integrations/${platform}/start?workspaceId=${workspaceId}`;
     } catch {
-      showToast({
-        tone: "error",
-        title: "Connection failed",
-      });
+      showToast({ tone: "error", title: "Connection failed" });
     }
   }
-
-  /* -------------------------------------------------- */
-  /* DISCONNECT SOCIAL */
-  /* -------------------------------------------------- */
 
   async function disconnectPlatform(platform: string) {
     try {
@@ -213,16 +148,9 @@ export default function SettingsCenter() {
 
       loadPage();
     } catch {
-      showToast({
-        tone: "error",
-        title: "Disconnect failed",
-      });
+      showToast({ tone: "error", title: "Disconnect failed" });
     }
   }
-
-  /* -------------------------------------------------- */
-  /* LOADING */
-  /* -------------------------------------------------- */
 
   if (loading) {
     return (
@@ -232,35 +160,24 @@ export default function SettingsCenter() {
     );
   }
 
-  /* -------------------------------------------------- */
-  /* UI */
-  /* -------------------------------------------------- */
-
   return (
     <AppShell
       title="Settings"
       subtitle="Manage workspace profile, integrations, and access"
       actions={
         <button onClick={loadPage} className="damolix-button-secondary">
-          <RefreshCcw
-            className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
-          />
+          <RefreshCcw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
           Refresh
         </button>
       }
     >
-      {/* PROFILE */}
-
       <section className="space-y-4">
         <div className="flex items-center gap-4">
           <UserCircle2 size={32} />
-
           <div>
             <p className="font-semibold">{settingsOverview?.user.name}</p>
-
             <p className="text-sm text-slate-500">
-              Active workspace:
-              {workspaceState?.currentWorkspace?.workspace?.name}
+              Active workspace: {workspaceState?.currentWorkspace?.workspace?.name}
             </p>
           </div>
 
@@ -290,8 +207,6 @@ export default function SettingsCenter() {
         </button>
       </section>
 
-      {/* CONNECTED ACCOUNTS */}
-
       <section className="mt-10 space-y-4">
         <h2 className="font-semibold">Connected accounts</h2>
 
@@ -307,7 +222,6 @@ export default function SettingsCenter() {
               >
                 <div>
                   <p className="font-semibold">{account.label}</p>
-
                   <p className="text-xs text-slate-500">
                     {account.connected
                       ? "Connected"
@@ -343,24 +257,17 @@ export default function SettingsCenter() {
         )}
       </section>
 
-      {/* INTEGRATIONS */}
-
       <section className="mt-8 flex gap-4">
         <Link href="/integrations" className="damolix-button-secondary">
           Open integrations
         </Link>
 
         {isAdmin && (
-          <Link
-            href="/diagnostics/webhooks"
-            className="damolix-button-secondary"
-          >
+          <Link href="/diagnostics/webhooks" className="damolix-button-secondary">
             Webhook diagnostics
           </Link>
         )}
       </section>
-
-      {/* API KEYS */}
 
       {isAdmin && (
         <section className="mt-8">
@@ -370,8 +277,6 @@ export default function SettingsCenter() {
           </button>
         </section>
       )}
-
-      {/* EXPORT */}
 
       <section className="mt-8 flex gap-4">
         <button className="damolix-button-primary">
@@ -384,23 +289,19 @@ export default function SettingsCenter() {
         </Link>
       </section>
 
-      {/* LEGAL */}
-
       <section className="mt-8 flex gap-4">
         <a
           href={settingsOverview?.legalLinks.privacy || "/privacy"}
           className="damolix-button-secondary"
         >
-          Privacy
-          <ExternalLink size={14} />
+          Privacy <ExternalLink size={14} />
         </a>
 
         <a
           href={settingsOverview?.legalLinks.terms || "/terms"}
           className="damolix-button-secondary"
         >
-          Terms
-          <ExternalLink size={14} />
+          Terms <ExternalLink size={14} />
         </a>
       </section>
     </AppShell>
