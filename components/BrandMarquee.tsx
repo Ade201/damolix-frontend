@@ -30,7 +30,7 @@ export default function BrandMarquee() {
 
       {/* Marquee wrapper */}
       <div className="overflow-hidden w-full">
-        <div className="flex w-max animate-marquee gap-8 sm:gap-12">
+        <div className="flex w-max animate-marquee gap-5 sm:gap-8">
           {/* FIRST SET */}
           {logos.map((logo) => (
             <LogoItem key={logo.name} {...logo} />
@@ -52,9 +52,9 @@ function LogoItem({ name, src }: { name: string; src: string }) {
       <Image
         src={src}
         alt={name}
-        width={120}
-        height={40}
-        className="h-8 w-auto min-w-[80px] object-contain"
+        width={100}
+        height={30}
+        className="h-8 w-auto min-w-[60px] object-contain"
       />
     </div>
   );
