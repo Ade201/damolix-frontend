@@ -26,10 +26,11 @@ function isCurrentBrowserOrigin(value: string) {
 
 function apiBaseCandidates() {
   return unique([
-    normalizeBase(process.env.NEXT_PUBLIC_API_URL),
     normalizeBase(process.env.NEXT_PUBLIC_API_BASE_URL),
     normalizeBase(process.env.NEXT_PUBLIC_API_BASE),
     normalizeBase(process.env.NEXT_PUBLIC_BACKEND_URL),
+    normalizeBase(process.env.PUBLIC_BACKEND_URL),
+    normalizeBase(process.env.NEXT_PUBLIC_API_URL),
     "http://localhost:3000",
     "https://api.damolix.com",
   ]);
@@ -51,13 +52,32 @@ function resolveApiBase() {
 
 const API_BASE = resolveApiBase();
 
+if (typeof window !== "undefined") {
+  console.debug("[damolix-api] runtime API base", {
+    apiBase: API_BASE,
+    candidates: apiBaseCandidates(),
+    href: window.location.href,
+  });
+}
+
 /* -------------------------------------------------- */
 /* URL HELPERS */
 /* -------------------------------------------------- */
 
 export function apiUrl(path: string) {
   if (path.startsWith("http")) return path;
-  return `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
+  const url = `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
+
+  if (typeof window !== "undefined") {
+    console.debug("[damolix-api] constructed request URL", {
+      apiBase: API_BASE,
+      path,
+      url,
+      href: window.location.href,
+    });
+  }
+
+  return url;
 }
 
 export function apiOrigin() {

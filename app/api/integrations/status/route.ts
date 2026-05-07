@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
+import { apiUrl } from "@/lib/api";
 
 export async function GET() {
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/integrations/status`,
-      {
-        credentials: "include",
-      }
-    );
+    const url = apiUrl("/api/integrations/status");
+
+    console.debug("[damolix-api] integrations status route upstream URL", {
+      url,
+    });
+
+    const res = await fetch(url, {
+      credentials: "include",
+    });
 
     const data = await res.json();
 

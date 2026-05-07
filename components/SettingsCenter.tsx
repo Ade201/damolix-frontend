@@ -15,7 +15,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import { useToast } from "@/components/ToastProvider";
 import { EmptyState, PageSkeleton } from "@/components/ui/Feedback";
-import { fetchJson } from "@/lib/api";
+import { apiOrigin, fetchJson } from "@/lib/api";
 import {
   clearStoredSession,
   getStoredSession,
@@ -98,7 +98,7 @@ export default function SettingsCenter() {
 
   useEffect(() => {
     loadPage();
-  }, []); // ✅ fixed (no dependency on searchParams)
+  }, []); // fixed (no dependency on searchParams)
 
   async function logout() {
     try {
@@ -127,9 +127,18 @@ export default function SettingsCenter() {
   async function connectPlatform(platform: string) {
     try {
       const workspaceId = workspaceState?.currentWorkspace?.workspace?.id;
-      const API = process.env.NEXT_PUBLIC_API_BASE_URL;
+      const API = apiOrigin();
+      const integrationUrl = `${API}/integrations/${platform}/start?workspaceId=${workspaceId}`;
 
-      window.location.href = `${API}/integrations/${platform}/start?workspaceId=${workspaceId}`;
+      console.debug("[damolix-api] integration redirect URL", {
+        apiBase: API,
+        integrationUrl,
+        hrefBeforeRedirect: window.location.href,
+        platform,
+        workspaceId,
+      });
+
+      window.location.href = integrationUrl;
     } catch {
       showToast({ tone: "error", title: "Connection failed" });
     }
