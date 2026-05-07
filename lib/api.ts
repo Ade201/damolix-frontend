@@ -33,6 +33,7 @@ function apiBaseCandidates() {
     normalizeBase(process.env.NEXT_PUBLIC_API_URL),
     "http://localhost:3000",
     "https://api.damolix.com",
+    "https://damolix.com",
   ]);
 }
 
