@@ -128,6 +128,7 @@ export default function AnalyticsPage() {
           `/analytics/export?${queryString}&format=${format}`
         ),
         {
+          credentials: "include",
           headers: token
             ? {
                 Authorization: `Bearer ${token}`,

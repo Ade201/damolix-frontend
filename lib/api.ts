@@ -214,6 +214,7 @@ export async function fetchAuthJson<T>(
         ...init,
         headers,
         cache: "no-store",
+        credentials: init?.credentials || "include",
       });
 
       const payload = await parseJsonResponse<T>(response);
@@ -258,6 +259,7 @@ export async function fetchJson<T>(
     ...init,
     headers,
     cache: "no-store",
+    credentials: init?.credentials || "include",
   });
 
   const payload = await parseJsonResponse<T>(response);

@@ -166,6 +166,7 @@ export default function LeadsPage() {
       const response = await fetch(
         apiUrl("/leads/export"),
         {
+          credentials: "include",
           headers: token
             ? {
                 Authorization: `Bearer ${token}`,

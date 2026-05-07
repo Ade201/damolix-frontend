@@ -139,6 +139,7 @@ export default function ImportPage() {
         apiUrl("/import/preview"),
         {
           method: "POST",
+          credentials: "include",
           body: form,
         }
       );
@@ -201,6 +202,7 @@ export default function ImportPage() {
         apiUrl("/import/csv"),
         {
           method: "POST",
+          credentials: "include",
           body: form,
         }
       );
