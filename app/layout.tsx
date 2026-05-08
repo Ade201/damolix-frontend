@@ -19,7 +19,13 @@ export const metadata: Metadata = {
     default: "Damolix",
     template: "%s | Damolix",
   },
-  description: "Damolix is a production-ready SaaS for outreach operations, messaging workflows, analytics, billing, and Meta integrations.",
+  verification: {
+    other: {
+      "facebook-domain-verification": "4z00x6g2iz8v7840c2ufx6t8qvjz7p",
+    },
+  },
+  description:
+    "Damolix is an outreach and automation platform that helps businesses manage messaging workflows, analytics, billing, and Meta integrations from one dashboard.",
 };
 
 export default function RootLayout({

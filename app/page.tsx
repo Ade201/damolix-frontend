@@ -149,15 +149,6 @@ const faqItems = [
   },
 ];
 
-export const metadata = {
-  title: "Damolix",
-  verification: {
-    other: {
-      "facebook-domain-verification":
-        "4z00x6g2iz8v7840c2ufx6t8qvjz7p",
-    },
-  },
-};
 
 export default function HomePage() {
   const session = useMemo(() => getStoredSession(), []);
